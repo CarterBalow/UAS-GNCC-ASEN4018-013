@@ -39,6 +39,8 @@ function [mission, info, wp_ne_m, wp_type, n_wp] = plan_mission(poly_ne_m, fov_r
     mission.landing     = smooth_path([above, ground], 2, no_stop2, v_max_mps, a_max_mps2, psi);
     mission.home_ned_m = ground;
     mission.psi = psi;
+    mission.halt = struct('t0', inf, 'p0', zeros(3, 1), 'e', zeros(3, 1), 'speed', 0, 'a', a_max_mps2, 't_stop', 0, ...
+                          'p1', zeros(3, 1), 'eg', zeros(3, 1), 'L', 0, 'vg', 0, 't_go', 0);   % see marker_halt
     mission.T = [mission.takeoff.T, mission.transit.T, mission.search.T, mission.return_home.T, mission.landing.T];
     mission.p_end = [above, entry, leave, above, ground];
 end

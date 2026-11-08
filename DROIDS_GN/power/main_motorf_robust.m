@@ -322,6 +322,7 @@ end
 
 %% Figures + CSV
 fig_dir = fullfile(this_dir, 'figures');
+if isfield(cfg.run, 'fig_sub'), fig_dir = fullfile(fig_dir, cfg.run.fig_sub); end
 if ~exist(fig_dir, 'dir'), mkdir(fig_dir); end
 PlotMotorfRobust(results, SIM.plot_case, P, M, fig_dir, SIM.save_png);
 PlotMissionPower(results, SIM.plot_case, M, stg, PW, fig_dir, SIM.save_png);

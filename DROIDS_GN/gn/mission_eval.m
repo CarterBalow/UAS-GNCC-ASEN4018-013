@@ -15,7 +15,11 @@ function [p_ned_m, v_ned_mps, a_ned_mps2, psi_rad, psi_dot_rps, done] = mission_
         case 2
             [p_ned_m, v_ned_mps, a_ned_mps2, psi_rad, psi_dot_rps] = traj_eval(mission.transit, t_stage_s);
         case 3
-            [p_ned_m, v_ned_mps, a_ned_mps2, psi_rad, psi_dot_rps] = traj_eval(mission.search, t_stage_s);
+            if t_stage_s < mission.halt.t0
+                [p_ned_m, v_ned_mps, a_ned_mps2, psi_rad, psi_dot_rps] = traj_eval(mission.search, t_stage_s);
+            else
+                [p_ned_m, v_ned_mps, a_ned_mps2] = halt_eval(mission.halt, t_stage_s - mission.halt.t0);
+            end
         case 4
             [p_ned_m, v_ned_mps, a_ned_mps2, psi_rad, psi_dot_rps] = traj_eval(mission.return_home, t_stage_s);
         case 5
@@ -24,4 +28,31 @@ function [p_ned_m, v_ned_mps, a_ned_mps2, psi_rad, psi_dot_rps, done] = mission_
     if stage >= 1 && stage <= 5
         done = t_stage_s >= mission.T(stage);
     end
+end
+
+% After a marker sighting: straight-line stop, straight rest-to-rest leg to the point
+% above the marker (trapezoidal speed, peak h.vg), then hold there at rest.
+function [p, v, a] = halt_eval(h, tau)
+    if tau < h.t_stop
+        p = h.p0 + (h.speed*tau - 0.5*h.a*tau^2)*h.e;
+        v = (h.speed - h.a*tau)*h.e;
+        a = -h.a*h.e;
+        return
+    end
+    s = 0; sd = 0; sdd = 0;
+    if h.vg > 0
+        tg = min(tau - h.t_stop, h.t_go);
+        ta = h.vg / h.a;                             % accel / decel time
+        if tg < ta
+            s = 0.5*h.a*tg^2; sd = h.a*tg; sdd = h.a;
+        elseif tg < h.t_go - ta
+            s = 0.5*h.a*ta^2 + h.vg*(tg - ta); sd = h.vg;
+        else
+            r = h.t_go - tg;
+            s = h.L - 0.5*h.a*r^2; sd = h.a*r; sdd = -h.a*(r > 0);
+        end
+    end
+    p = h.p1 + s*h.eg;
+    v = sd*h.eg;
+    a = sdd*h.eg;
 end

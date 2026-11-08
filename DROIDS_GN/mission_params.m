@@ -3,13 +3,15 @@ function cfg = mission_params()
 %   (keep the names); grouped structs (cfg.drone, cfg.wind, ...) feed power/.
 
 %% Run options (run_mission)
-cfg.run.random_aoi   = true;     % random polygon AOI (false: aoiCorner/aoiSize rectangle)
+cfg.run.random_aoi   = true;     % random polygon AOI about random_aoi_size (false: aoiCorner/aoiSize rectangle)
+cfg.run.random_aoi_size = [7; 7]; % m, [N; E] nominal random-AOI size (+/-10%)
+cfg.run.min_lanes    = 3;        % redraw the random AOI until it plans at least this many lanes
 cfg.run.simulink     = false;    % also fly the Simulink model
-cfg.run.power        = true;     % also run the power analysis
-cfg.run.noise_figs   = true;     % also plot sensor noise vs. filtered estimate
+cfg.run.power        = false;     % also run the power analysis
+cfg.run.noise_figs   = false;     % also plot sensor noise vs. filtered estimate
+cfg.run.marker       = true;     % also fly the marker scenario on the same AOI
 cfg.run.save_figs    = true;     % save PNGs
 cfg.run.area_m       = 30;       % m, test-area side for the random AOI
-cfg.run.min_size_m   = 5;        % m, smallest random AOI extent
 cfg.run.start_dist_m = [10 20];  % m, [min max] home distance from the random AOI
 cfg.run.z_exag       = 4;        % 3D plot vertical exaggeration
 
@@ -19,9 +21,13 @@ cfg.lla0       = [40.0, -105.0, 1600];  % deg, deg, m: NED origin
 cfg.aoiCorner  = [6; 2];                % m, [N; E] rectangle corner
 cfg.aoiSize    = [5; 5];                % m, [N; E] rectangle size
 % cfg.aoiPoly  = [N1 N2 ...; E1 E2 ...];  % m, any simple polygon (overrides rectangle)
-cfg.aoiBuffer  = 0.5;                   % m, search the AOI grown by this on every side
+cfg.aoiBuffer  = 0.5;                   % m, grow the AOI by this across the lanes (rectangles skip it)
 cfg.laneExtend = true;                  % run lanes one turn radius past the boundary
 % cfg.laneHeading = deg2rad(0);         % rad, fixed lane heading (default: auto)
+
+%% Marker scenario (cfg.run.marker)
+cfg.marker.hover_s = 10;         % s, hover above the marker once it is reached
+% cfg.marker.ne    = [8; 4];      % m, [N; E] fixed marker (default: random in the AOI)
 
 %% Drone (EMAX ECO III 2807 1300KV, AVIA 7035, 6S)
 cfg.mass = 3.2;              % kg, AUW (must be a row of Weight and Power.xlsx Sheet3)
@@ -46,15 +52,16 @@ cfg.aero.r_cp = [0; 0; -0.02];   % m, center of pressure rel. to CG (body FRD)
 %% Flight profile
 cfg.altitude  = 1.5;         % m AGL, search altitude
 cfg.hMax      = 2;           % m AGL, ceiling
-cfg.vNom      = 0.4;         % m/s, planned speed
-cfg.vMax      = 0.5;         % m/s, speed limit
+cfg.vNom      = 0.45;        % m/s, planned speed
+cfg.vMax      = 0.45;        % m/s, speed limit
 cfg.landSpeed = 0.15;        % m/s
 cfg.aNom      = 0.3;         % m/s^2, planned accel
 cfg.aMax      = 0.6;         % m/s^2, accel limit
 cfg.tiltMax   = deg2rad(10); % rad, Simulink tilt limit
 
 %% Camera (wide image axis across the lanes)
-cfg.cameraCrossTrackFOV = 75;     % deg, low end of the selected range
+cfg.cameraCrossTrackFOV = 102;    % deg, horizontal (wide) axis, across the lanes
+cfg.cameraAlongTrackFOV = 67;     % deg, vertical axis, along the lanes
 cfg.cameraLaneOverlap   = 0.20;   % overlap between lanes !!!EXPLAIN FOR DR2
 
 %% Guidance (Simulink)
@@ -140,7 +147,8 @@ cfg.psim.t_end     = Inf;     % s, Inf = whole mission
 cfg.psim.plot_case = 2;       % case shown in the detailed figures
 
 %% Derived
-cfg.cameraFootprintWidth = 2*cfg.altitude*tand(cfg.cameraCrossTrackFOV/2);   % m
+cfg.cameraFootprintWidth  = 2*cfg.altitude*tand(cfg.cameraCrossTrackFOV/2);   % m, across the lanes
+cfg.cameraFootprintLength = 2*cfg.altitude*tand(cfg.cameraAlongTrackFOV/2);   % m, along the lanes
 cfg.laneSpacing = cfg.cameraFootprintWidth*(1 - cfg.cameraLaneOverlap);      % m
 cfg.laneExt = cfg.laneExtend*cfg.vNom^2/cfg.aNom;                            % m, turn radius
 

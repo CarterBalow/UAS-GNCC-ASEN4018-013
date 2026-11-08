@@ -3,4 +3,5 @@ slprj/
 *.asv
 *.bak
 DROIDS_GN/power/figures/
+DROIDS_GN/gn/figures/
 DROIDS_GN/quadrotor_gnc 2/

@@ -16,9 +16,9 @@ All coordinates are local NED (North, East, Down). Units are SI: m, s, rad.
 | Also run the Simulink model | Set `cfg.run.simulink = true` in `mission_params` |
 | Also compute power draw | Set `cfg.run.power = true` in `mission_params` |
 | Power analysis by itself | `addpath power; main_motorf_robust` |
-| Use a random AOI | Set `cfg.run.random_aoi = true` in `mission_params` |
+| Use a random AOI | Set `cfg.run.random_aoi = true` in `mission_params`. The shape is about `cfg.run.random_aoi_size` (7 x 7 m) and is redrawn until it plans at least `cfg.run.min_lanes` (3) lanes |
 
-All inputs live in `mission_params.m`: run options, location/AOI, drone, flight profile, camera, guidance, timing, controller gains, power, wind, noise, and power-sim cases. To use any polygon as the AOI, set `cfg.aoiPoly`, a 2xN array of [N; E] points. The lanes are planned over the AOI grown by `cfg.aoiBuffer` (default 0.5 m) on every side, so the border and corners are still covered with tracking error. With `cfg.laneExtend` (default on), each lane also runs one turn radius (v²/a) past that boundary, so the turns between lanes happen outside it. `run_mission` prints the resulting coverage of the AOI itself.
+All inputs live in `mission_params.m`: run options, location/AOI, drone, flight profile, camera, guidance, timing, controller gains, power, wind, noise, and power-sim cases. To use any polygon as the AOI, set `cfg.aoiPoly`, a 2xN array of [N; E] points. The lanes are planned over the AOI grown by `cfg.aoiBuffer` (default 0.5 m) across the lanes, so the outer lanes still cover the border with tracking error. A rectangle with lanes along its sides skips this, because lane overlap alone covers its edges. With `cfg.laneExtend` (default on), each lane also runs one turn radius (v²/a) past the boundary at both ends, so the turns between lanes happen outside it. `run_mission` prints the resulting coverage of the AOI itself.
 
 ## How the pieces connect
 
@@ -49,7 +49,7 @@ DROIDS_GN/
 
 | File | Purpose |
 |---|---|
-| `run_mission.m` | Main script. Plans the mission and prints a summary. Plots the 3D plan, the smoothed path, and speed/acceleration by stage. Can also run Simulink and/or the power analysis. |
+| `run_mission.m` | Main script. Plans the mission and prints a summary. Plots the 3D plan, the smoothed path, a top-down waypoints vs smoothed comparison zoomed to the searched area, and speed/acceleration by stage. With `cfg.run.marker`, it also flies the marker scenario on the same AOI and plots it next to the full search with the camera view shaded (marker power figures go to `power/figures/marker/`). Can also run Simulink and/or the power analysis. |
 | `mission_params.m` | Every input, returned as `cfg`. Flat fields feed the planner and Simulink; grouped structs (`cfg.drone`, `cfg.wind`, ...) feed the power analysis. |
 | `gncc_uav_toolbox.slx` | Simulink model (UAV Toolbox multirotor) that flies the mission. Run `gn_init` first. |
 
@@ -60,9 +60,11 @@ DROIDS_GN/
 | `gn_init.m` | Script. Adds `gn/` and `power/` to the path, then loads `cfg` from `mission_params`. Calls `gn_build_mission` and defines the Simulink bus objects. Run it before the Simulink model. |
 | `gn_build_mission.m` | Turns `cfg` into the mission. Returns the search waypoints, key points (home in the air, search entry, last search point), the `mission` struct, and the raw planner output. |
 | `plan_mission.m` | Builds one smoothed trajectory per flight stage. Each stage starts and ends at rest. |
-| `buffer_aoi.m` | Grows the AOI outward by `cfg.aoiBuffer` with square (mitered) corners, giving the area the lanes are planned over. |
-| `coverage_check.m` | Fraction of the AOI within the camera footprint half-width of the search track, plus the worst-case margin: how much tracking error the path tolerates before a gap opens. |
-| `search_boustrophedon.m` | Coverage path over a simple polygon. Lane spacing comes from the camera footprint. The lane heading is chosen automatically (or set manually), and transits go around the area when needed. Optional lane overrun past the boundary at both ends (connectors shift out with it). |
+| `buffer_aoi.m` | Grows the AOI by `cfg.aoiBuffer`, across the lanes only (given a lane heading) or in every direction with square corners, giving the area the lanes are planned over. |
+
+| `coverage_check.m` | Fraction of the AOI swept by the rectangular camera footprint along the search track, plus the worst-case margin: how much tracking error the path tolerates before a gap opens. |
+| `marker_halt.m` | Marker scenario (`cfg.run.marker`): cuts the search when the marker comes inside the rectangular camera footprint, brakes in a straight line, flies straight to the point above the marker, hovers there for `cfg.marker.hover_s` (10 s), then returns straight home. The stop, the leg to the marker and the hover count as search time. |
+| `search_boustrophedon.m` | Coverage path over a simple polygon. Lane spacing comes from the camera footprint. The lane heading is chosen automatically (or set manually), and transits go around the area when needed. Each lane runs to the AOI's farthest extent within its own strip (not just where its centerline crosses the boundary), so corners off to the side of a lane are still covered. Optional lane overrun past the boundary at both ends (connectors shift out with it and never double back behind a lane end). |
 | `smooth_path.m` | Converts a waypoint list into a smooth trajectory. Corners become arcs of radius v²/a. Corners that are too tight, or sharper than 127°, become "bulb" turns that loop outside the corner. Above 127° the bulb starts at the corner itself, because an inside arc there would cut more than 2r off the search lane (about 4 m at a hairpin). The trajectory respects the v_max and a_max limits. |
 | `traj_eval.m` | Gives p, v, a, and yaw at time t on a `smooth_path` trajectory. |
 | `mission_eval.m` | Gives p, v, a, and yaw for a given stage at a time since that stage began. |

@@ -17,7 +17,7 @@ function [wp_ne_m, wp_type, n_wp, info] = search_boustrophedon(poly_ne_m, fov_ra
         P.lane_ext_m = lane_ext_m;
     end
 
-    lane_spacing_m = 1.8 * height_m * tan(fov_rad / 2);
+    lane_spacing_m = 2 * height_m * tan(fov_rad / 2);
 
     N = size(poly_ne_m, 2);
     wp_ne_m = nan(2, P.max_wp);
@@ -123,6 +123,35 @@ function [wp, typ, n, info] = plan_one(poly, d, psi, p0, P)
         end
     end
 
+    % Grow each lane segment to the polygon's along-lane extent inside that lane's strip
+    % (|t - tl| <= half the lane pitch), not just where the centerline crosses the boundary:
+    % a corner off to the side of the centerline can stick out past the centerline crossing.
+    hs = 0.5 * W / nL;
+    for k = 1:nL
+        for q = 1:nSeg(k)
+            lo = segLo(q, k);  hi = segHi(q, k);
+            lim0 = -inf;  lim1 = inf;                % stay clear of the neighbouring segments
+            if q > 1, lim0 = segHi(q - 1, k); end
+            if q < nSeg(k), lim1 = segLo(q + 1, k); end
+            grown = true;
+            while grown
+                grown = false;
+                for e = 1:N
+                    j = mod(e, N) + 1;
+                    [ok, sa, sb] = clip_to_strip(s(e), t(e), s(j), t(j), tl(k) - hs, tl(k) + hs);
+                    if ok && max(sa, sb) >= lo - tol && min(sa, sb) <= hi + tol
+                        nlo = max(min([lo, sa, sb]), lim0);
+                        nhi = min(max([hi, sa, sb]), lim1);
+                        if nlo < lo - tol || nhi > hi + tol
+                            lo = nlo;  hi = nhi;  grown = true;
+                        end
+                    end
+                end
+            end
+            segLo(q, k) = lo;  segHi(q, k) = hi;
+        end
+    end
+
     cellOf = zeros(MS, ML);
     nC = 0;
     for k = 1:nL
@@ -201,9 +230,14 @@ function [wp, typ, n, info] = plan_one(poly, d, psi, p0, P)
             end
             if side == 1, e0 = eLo(q, k); else, e0 = eHi(q, k); end
             [nv, vidx, ~, ~] = walk_chain(t, e0, tl(k), tl(k + dk));
+            sgn = 2*side - 3;                            % -1 low end, +1 high end
+            sEnd = u' * wp(:, n);                        % along-lane position of the lane end just flown
             for i = 1:nv
-                % connector vertex, shifted outward with the lane end it follows
-                [wp, typ, n, ok1] = emit(wp, typ, n, poly(:, vidx(i)) + (2*side - 3)*ext*u, 3, tol);
+                % connector vertex, shifted outward with the lane end it follows,
+                % and never behind that lane end (no doubling back)
+                pv = poly(:, vidx(i)) + sgn*ext*u;
+                pv = pv + max(0, sgn*(sEnd - u'*pv)) * sgn * u;
+                [wp, typ, n, ok1] = emit(wp, typ, n, pv, 3, tol);
                 ok = ok && ok1;
             end
             k = k + dk;
@@ -230,6 +264,24 @@ function info = make_info(status, psi, nL, nS, nC, L, nOut)
     % Pack summary outputs into the info struct.
     info = struct('status', status, 'lane_heading_rad', psi, 'n_lanes', nL, ...
         'n_segments', nS, 'n_cells', nC, 'path_len_m', L, 'n_transit_outside', nOut);
+end
+
+
+function [ok, sa, sb] = clip_to_strip(s0, t0, s1, t1, tlo, thi)
+    % Along-lane coordinates of the part of edge (s0,t0)-(s1,t1) inside the strip tlo <= t <= thi.
+    ok = false;  sa = 0;  sb = 0;
+    if max(t0, t1) < tlo || min(t0, t1) > thi
+        return
+    end
+    ok = true;
+    if t1 == t0
+        sa = s0;  sb = s1;
+        return
+    end
+    ua = max(0, min(1, (tlo - t0) / (t1 - t0)));
+    ub = max(0, min(1, (thi - t0) / (t1 - t0)));
+    sa = s0 + ua * (s1 - s0);
+    sb = s0 + ub * (s1 - s0);
 end
 
 
