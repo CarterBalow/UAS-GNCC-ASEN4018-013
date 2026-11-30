@@ -4,9 +4,9 @@ This folder has three parts:
 
 - **Mission planning.** A boustrophedon (lawnmower) search over an area of interest (AOI), smoothed into five flight stages: takeoff, transit, search, return, and landing.
 - **A Simulink model** that flies the planned mission.
-- **A power analysis** (`power/`) that flies the mission in a closed-loop simulation and turns the motor forces into battery energy.
+- **A power simulation** (`power/`) that flies the mission closed loop and turns the motor forces into battery energy.
 
-All coordinates are local NED (North, East, Down). Units are SI: m, s, rad.
+All coordinates are local NED (North, East, Down). Units are SI. Variable names carry their units as suffixes (`_m`, `_mps`, `_mps2`, `_rad`, `_s`, `_N`, `_W`, ...).
 
 ## Quick start
 
@@ -14,11 +14,13 @@ All coordinates are local NED (North, East, Down). Units are SI: m, s, rad.
 |---|---|
 | Plan a mission and plot it | Run `run_mission` |
 | Also run the Simulink model | Set `cfg.run.simulink = true` in `mission_params` |
-| Also compute power draw | Set `cfg.run.power = true` in `mission_params` |
-| Power analysis by itself | `addpath power; main_motorf_robust` |
-| Use a random AOI | Set `cfg.run.random_aoi = true` in `mission_params`. The shape is about `cfg.run.random_aoi_size` (7 x 7 m) and is redrawn until it plans at least `cfg.run.min_lanes` (3) lanes |
+| Also run the power simulation | Set `cfg.run.power = true` in `mission_params` |
+| Power simulation by itself | `addpath power; power_sim` |
+| Use a random AOI | Set `cfg.run.random_aoi = true` in `mission_params` |
+| Search-time and tracking-error statistics | Run `mission_stats` |
+| Long-flight battery check | Run `power/long_flight_power` |
 
-All inputs live in `mission_params.m`: run options, location/AOI, drone, flight profile, camera, guidance, timing, controller gains, power, wind, noise, and power-sim cases. To use any polygon as the AOI, set `cfg.aoiPoly`, a 2xN array of [N; E] points. The lanes are planned over the AOI grown by `cfg.aoiBuffer` (default 0.5 m) across the lanes, so the outer lanes still cover the border with tracking error. A rectangle with lanes along its sides skips this, because lane overlap alone covers its edges. With `cfg.laneExtend` (default on), each lane also runs one turn radius (v²/a) past the boundary at both ends, so the turns between lanes happen outside it. `run_mission` prints the resulting coverage of the AOI itself.
+All inputs live in `mission_params.m`. To use any polygon as the AOI, set `cfg.aoiPoly`, a 2xN array of [N; E] points. The lanes are planned over the AOI grown by `cfg.aoiBuffer` (0.5 m) across the lanes, so the outer lanes still cover the border with tracking error. A rectangle with lanes along its sides skips this, because lane overlap alone covers its edges. With `cfg.laneExtend`, each lane runs one turn radius (v²/a) past the boundary at both ends, so the turns between lanes happen outside it.
 
 ## How the pieces connect
 
@@ -31,93 +33,67 @@ mission_params -> gn_init (cfg)
                                     -> mission struct
 
 At run time (MATLAB loop or Simulink):
-  mission_sequencer   picks the current stage and time in that stage
-  mission_eval        gives reference p, v, a, yaw for that stage   (uses traj_eval)
-```
-
-## Folder layout
-
-```
-DROIDS_GN/
-  run_mission.m          entry point
-  gncc_uav_toolbox.slx   Simulink model
-  gn/                    mission planning (guidance & navigation)
-  power/                 power analysis
+  mission_sequencer   current stage and time in that stage
+  mission_eval        reference p, v, a, yaw for that stage   (uses traj_eval)
 ```
 
 ## Top-level files
 
 | File | Purpose |
 |---|---|
-| `run_mission.m` | Main script. Plans the mission and prints a summary. Plots the 3D plan, the smoothed path, a top-down waypoints vs smoothed comparison zoomed to the searched area, and speed/acceleration by stage. With `cfg.run.marker`, it also flies the marker scenario on the same AOI and plots it next to the full search with the camera view shaded (marker power figures go to `power/figures/marker/`). Can also run Simulink and/or the power analysis. |
-| `mission_params.m` | Every input, returned as `cfg`. Flat fields feed the planner and Simulink; grouped structs (`cfg.drone`, `cfg.wind`, ...) feed the power analysis. |
+| `run_mission.m` | Main script. Plans the mission, prints a summary and coverage, and plots the waypoint plan, the smoothed path, speed/acceleration by stage, and waypoints vs. smoothed path. Optionally flies the marker scenario, the Simulink model and the power simulation. |
+| `mission_params.m` | Every input, returned as `cfg`. Flat fields feed the planner and Simulink; grouped structs (`cfg.drone`, `cfg.wind`, ...) feed the power simulation. |
+| `mission_stats.m` | Search and mission times over 300 random AOIs (full search and marker found), and max tracking error on straight and curved flight over 30 closed-loop runs per case. |
 | `gncc_uav_toolbox.slx` | Simulink model (UAV Toolbox multirotor) that flies the mission. Run `gn_init` first. |
 
-## Files: mission planning (`gn/`)
+## Mission planning (`gn/`)
 
 | File | Purpose |
 |---|---|
-| `gn_init.m` | Script. Adds `gn/` and `power/` to the path, then loads `cfg` from `mission_params`. Calls `gn_build_mission` and defines the Simulink bus objects. Run it before the Simulink model. |
-| `gn_build_mission.m` | Turns `cfg` into the mission. Returns the search waypoints, key points (home in the air, search entry, last search point), the `mission` struct, and the raw planner output. |
-| `plan_mission.m` | Builds one smoothed trajectory per flight stage. Each stage starts and ends at rest. |
-| `buffer_aoi.m` | Grows the AOI by `cfg.aoiBuffer`, across the lanes only (given a lane heading) or in every direction with square corners, giving the area the lanes are planned over. |
-
-| `coverage_check.m` | Fraction of the AOI swept by the rectangular camera footprint along the search track, plus the worst-case margin: how much tracking error the path tolerates before a gap opens. |
-| `marker_halt.m` | Marker scenario (`cfg.run.marker`): cuts the search when the marker comes inside the rectangular camera footprint, brakes in a straight line, flies straight to the point above the marker, hovers there for `cfg.marker.hover_s` (10 s), then returns straight home. The stop, the leg to the marker and the hover count as search time. |
-| `search_boustrophedon.m` | Coverage path over a simple polygon. Lane spacing comes from the camera footprint. The lane heading is chosen automatically (or set manually), and transits go around the area when needed. Each lane runs to the AOI's farthest extent within its own strip (not just where its centerline crosses the boundary), so corners off to the side of a lane are still covered. Optional lane overrun past the boundary at both ends (connectors shift out with it and never double back behind a lane end). |
-| `smooth_path.m` | Converts a waypoint list into a smooth trajectory. Corners become arcs of radius v²/a. Corners that are too tight, or sharper than 127°, become "bulb" turns that loop outside the corner. Above 127° the bulb starts at the corner itself, because an inside arc there would cut more than 2r off the search lane (about 4 m at a hairpin). The trajectory respects the v_max and a_max limits. |
-| `traj_eval.m` | Gives p, v, a, and yaw at time t on a `smooth_path` trajectory. |
-| `mission_eval.m` | Gives p, v, a, and yaw for a given stage at a time since that stage began. |
-| `mission_sequencer.m` | Stage state machine: idle → takeoff → transit → search → return → landing → landed. A stage advances when its trajectory is done and the vehicle is within tolerance of the stage end point. |
-| `stage_reference.m` | Simulink-facing version of `mission_eval`: p, v, a, and a done flag for the Mission Manager phase (0–6). |
+| `gn_init.m` | Loads `cfg`, plans the mission, and defines the workspace variables and bus objects the Simulink model reads. |
+| `gn_build_mission.m` | `cfg` to mission: search waypoints, key points, the `mission` struct, and the raw planner output. |
+| `plan_mission.m` | One smoothed trajectory per flight stage, each starting and ending at rest. |
+| `buffer_aoi.m` | Grows the AOI across the lanes (or in every direction) to give the area the lanes are planned over. |
+| `search_boustrophedon.m` | Coverage path over a simple polygon: lane spacing from the camera footprint, automatic or fixed lane heading, transits around the area, lanes grown to the AOI extent within their strip, optional lane overrun. |
+| `smooth_path.m` | Waypoints to a smooth trajectory: arcs of radius v²/a at corners, bulb turns outside corners sharper than 127°, trapezoidal speed on lines. |
+| `traj_eval.m` | p, v, a, and yaw at time t on a `smooth_path` trajectory. |
+| `mission_eval.m` | p, v, a, and yaw for a stage at a time since that stage began. |
+| `mission_sequencer.m` | Stage state machine: idle → takeoff → transit → search → return → landing → landed. |
+| `marker_halt.m` | Marker scenario: stop when the marker enters the camera footprint, fly above it, hover, return home. |
+| `coverage_check.m` | Fraction of the AOI seen by the camera footprint along a track, and the worst-case margin before a gap opens. |
+| `sample_mission.m` | Samples the mission reference from takeoff to landed. |
+| `random_aoi.m`, `random_marker.m`, `poly_dist.m` | Random AOI and marker placement for `run_mission` and `mission_stats`. |
 
 All `%#codegen` functions can be used directly in MATLAB Function blocks.
 
-## Files: power analysis (`power/`)
+## Power simulation (`power/`)
 
-This analysis flies the planned mission through a closed-loop quadrotor simulation. The simulation chain is: velocity command → body-tilt cascade controller → motor mixer → motor saturation and lag → nonlinear EOM with wind, gust, and drag. It is run for four cases (set in `cfg.cases`):
-
-- ideal
-- wind + gusts
-- wind + gusts + ESKF, standalone GPS
-- wind + gusts + ESKF, RTK GPS
-
-In the ESKF cases the controller sees a state estimate, not the truth: true state → synthetic IMU, baro, and GPS → 16-state error-state Kalman filter (`power/eskf16/`, from the D&C team's `quadrotor_gnc 2`) → controller. The older AR(1) noise model is still available with `noise = true` on a case.
-
-The motor forces from each case are then converted to electrical power.
+The planned mission is flown through a closed-loop quadrotor simulation: velocity command → body-tilt cascade controller → motor mixer → motor saturation and lag → nonlinear EOM with wind, gust and drag (RK4, 250 Hz). Four cases are set in `cfg.cases`: ideal; wind + gusts; wind + gusts + ESKF with standalone GPS; wind + gusts + ESKF with RTK GPS. In the ESKF cases the controller sees the estimate of a 16-state error-state Kalman filter (`eskf16/`, from the D&C team) driven by simulated IMU, baro and GPS. Motor forces are then converted to electrical power.
 
 | File | Purpose |
 |---|---|
-| `main_motorf_robust.m` | Driver: `results = main_motorf_robust(cfg)`. With no input, it uses `mission_params`. Prints force and power tables and writes figures plus a CSV to `power/figures/`. |
-| `RobustClosedLoopEOM.m` | One state derivative. Covers mission tracking, controller, mixer, motor saturation and lag, and the plant. |
-| `RobustQuadrotorEOM.m` | 12-state nonlinear EOM with air-relative drag and a center-of-pressure moment. |
-| `ClosedLoopController.m` | Body-tilt cascade: position → velocity PI → attitude → force and moment commands. |
-| `VelocityCommand.m` | Outer-loop velocity command for one axis (position or velocity mode). |
-| `ComputeMotorForces.m` | Mixer: force and moment commands → f1 through f4. |
-| `DrydenGusts.m` | MIL-F-8785C low-altitude Dryden turbulence time series in NED. |
-| `MissionReference.m` | Interpolates the sampled mission p, v, and a at time t (a feeds the acceleration feedforward, `cfg.ctrl.acc_ff`). |
-| `eskf16/` | 16-state ESKF (position, velocity, attitude, gyro/accel/baro biases): init, predict, GPS and baro updates, sensor specs (`eskf16_specs.m`). |
-| `motor_power.m` | Per-motor power from thrust, P = P_hover·(f/f_hover)^n, fit to the weight/power sheet. |
-| `PlotMotorfRobust.m` | Figures for motor forces, tracking error, and case comparison. |
-| `PlotMissionPower.m` | Figures for total and per-motor power and cumulative energy, shaded by stage. |
-| `PlotMissionTW.m` | Figures for total and per-motor thrust-to-weight and thrust headroom on the most-loaded motor, shaded by stage. |
-| `PlotNoiseFilter.m` | One figure per ESKF case: raw sensor error (GPS, baro, gyro) next to the error after the ESKF and gyro low-pass, with shared y-limits per row. |
-| `SaveCurrentFigure.m` | Saves the current figure as a PNG with a light theme. |
-| `Weight and Power.xlsx` | Weight and power budget. Sheet3 provides the hover and 1.5×-hover power, avionics power, and battery size for each AUW. |
+| `power_sim.m` | Driver: `results = power_sim(cfg)`. Prints force, estimate-error and power tables; writes figures and a CSV to `power/figures/`. |
+| `closed_loop_eom.m` | One state derivative: mission tracking, controller, mixer, motor lag, plant. |
+| `closed_loop_controller.m` | Velocity PI → tilt and thrust → attitude PID. |
+| `compute_motor_forces.m` | Mixer: thrust and moments → f1 through f4. |
+| `quadrotor_eom.m` | 12-state nonlinear EOM with air-relative drag and a center-of-pressure moment. |
+| `dryden_gusts.m` | MIL-F-8785C low-altitude Dryden turbulence in NED. |
+| `mission_reference.m` | Interpolates the sampled mission p, v, a at time t. |
+| `motor_power.m` | Per-motor power from thrust, P = P_hover·(f/f_hover)^n. |
+| `long_flight_power.m` | Square AOI sized for a ~15 min mission, flown for the battery margin. |
+| `plot_motor_forces.m`, `plot_mission_power.m`, `plot_mission_tw.m`, `plot_noise_filter.m` | Figures: motor forces and tracking, power and energy, thrust-to-weight, sensor noise vs. filtered estimate. |
+| `plot_colors.m`, `save_figure.m` | Shared palette; PNG export with a light theme. |
+| `eskf16/` | 16-state ESKF (D&C team): init, predict, GPS and baro updates, sensor specs. |
+| `Weight and Power.xlsx` | Weight and power budget. Sheet3 gives hover and 1.5×-hover power and avionics power for each AUW. |
 
 ### Power model
 
-These values come from the 3.2 kg row of Sheet3:
+From the 3.2 kg row of Sheet3: hover is 800 gf per rotor and 727 W for all four motors; 1.5× hover thrust takes 1240 W, so n = ln(1240/727)/ln(1.5) ≈ 1.32, within ±4% of the sheet's motor data. A constant 20 W of avionics is added. The battery is 15000 mAh 6S at 3.7 V per cell, 80% usable: about 266 Wh.
 
-- **Hover:** 800 gf per rotor, 727 W for all four motors.
-- **At 1.5× hover thrust:** 1240 W. Together with the hover point, this gives the exponent n = ln(1240/727)/ln(1.5) ≈ 1.32. That curve matches the sheet's motor data to within ±4%.
-- **Avionics:** a constant 20 W is added.
-- **Usable battery:** 1492 g × 180 Wh/kg × 80% ≈ 215 Wh.
+Because the speed limit is 0.45 m/s, power stays close to hover for the whole flight, so mission energy is roughly 750 W × flight time.
 
-Because the speed limit is only 0.5 m/s, power stays close to hover for the whole flight. Mission energy is therefore roughly 750 W × flight time.
-
-**Known limitation:** the inertias in `main_motorf_robust.m` are from the earlier, lighter (~2.4 kg) vehicle. Only the mass has been updated to 3.2 kg.
+**Known limitation:** the inertias in `mission_params.m` are from the earlier, lighter (~2.4 kg) vehicle; only the mass is 3.2 kg.
 
 ## Generated / ignored
 
-`slprj/` and `*.slxc` are Simulink build caches. They are rebuilt automatically and are listed in the repo `.gitignore`. `power/figures/` is regenerated on every power run and is also git-ignored.
+`slprj/` and `*.slxc` are Simulink build caches, listed in `.gitignore`. `power/figures/` is regenerated on every power run and is also ignored.

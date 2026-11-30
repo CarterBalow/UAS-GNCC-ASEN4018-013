@@ -7,27 +7,33 @@ function [mission, info, wp_ne_m, wp_type, n_wp] = plan_mission(poly_ne_m, fov_r
     if nargin < 8
         lane_ext_m = 0;
     end
+
     [wp_ne_m, wp_type, n_wp, info] = search_boustrophedon(poly_ne_m, fov_rad, height_m, lane_heading_rad, home_ne_m, lane_ext_m);
     psi = info.lane_heading_rad;
+
     if ~isfinite(psi)
         psi = 0;
     end
+
     M = size(wp_ne_m, 2);
     ground = [home_ne_m; 0];
     above = [home_ne_m; -height_m];
 
     srch = zeros(3, M);
     ns = 0;
+
     if info.status == 0
         for i = 2:n_wp
             ns = ns + 1;
             srch(:, ns) = [wp_ne_m(:, i); -height_m];
         end
     end
+
     if ns == 0
         srch(:, 1) = above;
         ns = 1;
     end
+
     entry = srch(:, 1);
     leave = srch(:, ns);
 

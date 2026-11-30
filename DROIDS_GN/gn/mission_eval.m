@@ -9,6 +9,7 @@ function [p_ned_m, v_ned_mps, a_ned_mps2, psi_rad, psi_dot_rps, done] = mission_
     psi_rad = mission.psi;
     psi_dot_rps = 0;
     done = true;
+
     switch stage
         case 1
             [p_ned_m, v_ned_mps, a_ned_mps2, psi_rad, psi_dot_rps] = traj_eval(mission.takeoff, t_stage_s);
@@ -25,6 +26,7 @@ function [p_ned_m, v_ned_mps, a_ned_mps2, psi_rad, psi_dot_rps, done] = mission_
         case 5
             [p_ned_m, v_ned_mps, a_ned_mps2, psi_rad, psi_dot_rps] = traj_eval(mission.landing, t_stage_s);
     end
+
     if stage >= 1 && stage <= 5
         done = t_stage_s >= mission.T(stage);
     end
@@ -39,19 +41,30 @@ function [p, v, a] = halt_eval(h, tau)
         a = -h.a*h.e;
         return
     end
-    s = 0; sd = 0; sdd = 0;
+
+    s = 0;
+    sd = 0;
+    sdd = 0;
+
     if h.vg > 0
         tg = min(tau - h.t_stop, h.t_go);
-        ta = h.vg / h.a;                             % accel / decel time
+        ta = h.vg/h.a;                             % accel / decel time
+
         if tg < ta
-            s = 0.5*h.a*tg^2; sd = h.a*tg; sdd = h.a;
+            s = 0.5*h.a*tg^2;
+            sd = h.a*tg;
+            sdd = h.a;
         elseif tg < h.t_go - ta
-            s = 0.5*h.a*ta^2 + h.vg*(tg - ta); sd = h.vg;
+            s = 0.5*h.a*ta^2 + h.vg*(tg - ta);
+            sd = h.vg;
         else
             r = h.t_go - tg;
-            s = h.L - 0.5*h.a*r^2; sd = h.a*r; sdd = -h.a*(r > 0);
+            s = h.L - 0.5*h.a*r^2;
+            sd = h.a*r;
+            sdd = -h.a*(r > 0);
         end
     end
+
     p = h.p1 + s*h.eg;
     v = sd*h.eg;
     a = sdd*h.eg;

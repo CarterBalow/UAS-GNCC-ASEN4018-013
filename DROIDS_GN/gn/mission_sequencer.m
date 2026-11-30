@@ -6,10 +6,12 @@ function [stage, t_stage_s] = mission_sequencer(mission, t_s, go, p_ned_m) %#cod
 
     tol_m = 0.15;
     persistent s t_enter
+
     if isempty(s)
         s = 0;
         t_enter = t_s;
     end
+
     if s == 0
         if go
             s = 1;
@@ -21,6 +23,7 @@ function [stage, t_stage_s] = mission_sequencer(mission, t_s, go, p_ned_m) %#cod
             t_enter = t_s;
         end
     end
+
     stage = s;
     t_stage_s = t_s - t_enter;
 end
