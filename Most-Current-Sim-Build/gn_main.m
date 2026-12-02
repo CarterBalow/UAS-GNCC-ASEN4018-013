@@ -19,6 +19,9 @@ gnShowSearchPath = true;            % Overlay searchW when available.
 gnShowHome = true;                  % Mark cfg.home when available.
 gnGoalNED = [];                     % Optional marker, e.g. [2;1;-1.5].
 gnSaveResults = false;              % Save a dated MAT file and PNG if true.
+gnExportCSV = true;                 % Export one combined CSV after each run.
+% The CSV is independent of gnSaveResults and is replaced on each run.
+gnCSVName = 'mission_acceleration_attitude.csv';
 
 %% Locate the project files
 % Add paths so the model and initialization can be found from either folder.
@@ -103,6 +106,21 @@ fprintf('Running %s for %.1f simulated seconds...\n', ...
 gnTimer = tic;
 out = sim(gnSimInput);
 fprintf('Simulation finished in %.2f wall-clock seconds.\n',toc(gnTimer));
+
+%% Export time, actual acceleration, and actual attitude in one CSV
+% The plant logs world velocity, not world acceleration. Estimate actual
+% translational acceleration by differentiating raw velocity against time.
+% This is NOT commanded aRef, body-frame acceleration, or accelerometer
+% specific force. Acceleration is North/East/Down in m/s^2.
+if gnExportCSV
+    gnCSVTable = gnMakeStateCSV(out);
+    gnResultsFolder = fullfile(gnProjectRoot,'results');
+    if ~isfolder(gnResultsFolder), mkdir(gnResultsFolder); end
+    gnCSVPath = fullfile(gnResultsFolder,gnCSVName);
+    writetable(gnCSVTable,gnCSVPath);
+    fprintf('Saved %d rows to %s\n',height(gnCSVTable),gnCSVPath);
+end
+
 
 %% Read the actual aircraft position
 % Prefer marked wire logs, then use a To Workspace timeseries if present.
@@ -533,4 +551,48 @@ end
 assert(all(isfinite(time)) && all(isfinite(data(:))), ...
     'Logged data contains NaN or Inf. Check the model before plotting.');
 assert(all(diff(time)>=0),'Logged timestamps are not ordered.');
+end
+
+
+function stateTable = gnMakeStateCSV(simOut)
+% Align actual Euler attitude to actual velocity timestamps, without
+% extrapolation. Preserve the last sample at duplicate solver timestamps.
+[velocitySeries,~] = gnReadSeries(simOut, ...
+    {'rawVelocityLog','WorldVelocity','vRaw'});
+[attitudeSeries,~] = gnReadSeries(simOut, ...
+    {'rawEulerLog','rawAttitudeLog','EulerZYX','eulerRaw'});
+assert(~isempty(velocitySeries) && ~isempty(attitudeSeries), ...
+    ['CSV export needs raw velocity and EulerZYX attitude logs. ' ...
+     'Check Airborne Plant output names and signal logging.']);
+[tVelocity,velocity] = gnSeriesMatrix(velocitySeries,3);
+[tAttitude,eulerZYX] = gnSeriesMatrix(attitudeSeries,3);
+[tVelocity,indexVelocity] = unique(tVelocity,'last');
+velocity = velocity(indexVelocity,:);
+[tAttitude,indexAttitude] = unique(tAttitude,'last');
+eulerZYX = eulerZYX(indexAttitude,:);
+assert(numel(tVelocity)>=2 && numel(tAttitude)>=2, ...
+    'CSV export requires at least two distinct timestamps in each log.');
+
+% gradient uses centered differences inside the record and one-sided
+% differences at the endpoints. Differentiate before aligning the logs.
+accelerationNED = zeros(size(velocity));
+for component = 1:3
+    accelerationNED(:,component) = gradient(velocity(:,component),tVelocity);
+end
+inRange = tVelocity>=tAttitude(1) & tVelocity<=tAttitude(end);
+time = tVelocity(inRange);
+assert(numel(time)>=2, ...
+    'Velocity and attitude logs do not share a usable time interval.');
+accelerationNED = accelerationNED(inRange,:);
+
+% Unwrap radians before interpolation to avoid sweeping through zero when
+% yaw crosses +/-pi. Export angles wrapped to [-180,180) degrees.
+eulerZYX = unwrap(eulerZYX,[],1);
+attitudeZYX = interp1(tAttitude,eulerZYX,time,'linear');
+attitudeRPY = mod(rad2deg(attitudeZYX(:,[3 2 1]))+180,360)-180;
+assert(all(isfinite(accelerationNED(:))) && all(isfinite(attitudeRPY(:))), ...
+    'CSV contains invalid acceleration or attitude values.');
+stateTable = array2table([time,accelerationNED,attitudeRPY], ...
+    'VariableNames',{'Time_s','AccelNorth_mps2','AccelEast_mps2', ...
+    'AccelDown_mps2','Roll_deg','Pitch_deg','Yaw_deg'});
 end

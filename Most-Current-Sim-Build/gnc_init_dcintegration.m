@@ -26,11 +26,12 @@ cfg.laneSpacing = cfg.cameraFootprintWidth*(1-cfg.cameraLaneOverlap);
 cfg.ctrlTs = 0.02;
 cfg.navTs = 0.02;    % Later change to 0.2.
 cfg.animTs = 0.1;
-cfg.mass = 1.5;      % Illustrative; replace with project mass.
+cfg.mass = 1.93637-0.278+0.72;      % current mass 10/29/26
 cfg.g = 9.81;
 cfg.kPos = 0.8;
 cfg.kVel = 2.5;
 cfg.aMax = 0.6;
+cfg.aNom = 0.3;
 cfg.tiltMax = deg2rad(10);
 cfg.wpTol = 0.08;
 cfg.homeTol = 0.05;
@@ -44,11 +45,11 @@ cfg.gpsPosSigma = 0;  % Start zero-noise for coordinate tests.
 cfg.gpsVelSigma = 0;
 
 % ---- D&C additions: dynamics + velocity-loop gains (replace with your design values) ----
-cfg.Ix = 0.010;  cfg.Iy = 0.010;  cfg.Iz = 0.020;   % kg*m^2
-cfg.d  = 0.20;                 % m, arm length
-cfg.km = 0.05;                 % m, yaw moment per motor force
+cfg.Ix = 0.0045813;  cfg.Iy = 0.0045833;  cfg.Iz = 0.0080147;   % kg*m^2
+cfg.d  = 0.18785;                 % m, arm length
+cfg.km = 0.0045;                 % m, yaw moment per motor force
 cfg.nu = 1e-3;                 % translational drag coeff
-cfg.mu = 1e-5;                 % rotational drag coeff
+cfg.mu = 2e-6;                 % rotational drag coeff
 cfg.f_max = cfg.mass*cfg.g/2;  % N per motor
 cfg.kpu = 3.0;  cfg.kiu = 0.5;   % x velocity PI
 cfg.kpv = 3.0;  cfg.kiv = 0.5;   % y velocity PI
@@ -60,13 +61,48 @@ assert(cfg.landSpeed>0 && cfg.landSpeed<=cfg.vMax);
 assert(all(cfg.aoiSize>0) && cfg.laneSpacing>0);
 assert(abs(cfg.navTs/cfg.ctrlTs-round(cfg.navTs/cfg.ctrlTs))<1e-9);
 
-[searchW,homeAir,entryPoint,lastPoint] = gn_buildSearch(cfg);
+% [searchW,homeAir,entryPoint,lastPoint] = gn_buildSearch(cfg);
+
+% New polygon-compatible boustrophedon mission planner
+[searchW,homeAir,entryPoint,lastPoint,mission,plan] = gn_build_mission(cfg);
+
 home = cfg.home;
 C = [cfg.kPos;cfg.vNom;cfg.vMax;cfg.landSpeed;cfg.aMax; ...
      cfg.mass;cfg.g;cfg.tiltMax;cfg.wpTol;cfg.homeTol; ...
      cfg.arrivalSpeed; ...
      cfg.Ix;cfg.Iy;cfg.Iz;cfg.d;cfg.km;cfg.nu;cfg.mu;cfg.f_max; ...
      cfg.kpu;cfg.kiu;cfg.kpv;cfg.kiv;cfg.kpw;cfg.kiw];   % C(12:25) = D&C
+
+
+%% New mission integration checks
+
+assert(isequal(size(C),[25 1]), ...
+    'D&C parameter vector must remain 25x1.');
+
+assert(plan.info.status == 0, ...
+    'Boustrophedon planner failed.');
+
+assert(size(searchW,2) == 3 && size(searchW,1) >= 2, ...
+    'Invalid search waypoint dimensions.');
+
+assert(all(isfinite(searchW(:))), ...
+    'Search waypoints contain invalid values.');
+
+assert(all(-searchW(:,3) <= cfg.hMax), ...
+    'Search waypoint exceeds altitude limit.');
+
+assert(norm(entryPoint-searchW(1,:).') < 1e-9, ...
+    'Search entry point does not match first waypoint.');
+
+assert(norm(lastPoint-searchW(end,:).') < 1e-9, ...
+    'Last search point does not match final waypoint.');
+
+fprintf('\nNew mission successfully generated.\n');
+fprintf('Search waypoints: %d\n',size(searchW,1));
+fprintf('Search length: %.2f m\n',plan.info.path_len_m);
+fprintf('Smoothed search duration: %.2f s\n',mission.search.T);
+
+
 
 ctrlNames = {'Roll','Pitch','YawRate','Thrust'};
 for j=1:4
