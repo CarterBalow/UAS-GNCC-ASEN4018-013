@@ -11,7 +11,7 @@ integrated_model/      Simulink: G&N and D&C combined in one closed-loop model
 common/                shared by every part: the vehicle definition and the ESKF
 figures/               every figure the scripts produce, in report order (see figures/README.md)
 generate_all_figures.m re-runs every figure script into figures/ (generate_all_figures('quick') skips the slow ones)
-docs/                  RFP, requirements, RFP summary, ESKF derivation
+docs/                  RFP, requirements, requirements vs. results, ESKF derivation
 historical/            earlier versions kept for reference (see historical/README.md)
 ```
 
@@ -97,7 +97,6 @@ To change the vehicle, edit only this file. **Current values are G&N's, pending 
 - `ASEN 4018-013_014 AY26-27 RFP v2.pdf`: the project RFP; `ASEN 4018-013_014 AY26-27 Lecture 1 Introduction.pdf`.
 - [`requirements.pdf`](docs/requirements.pdf): the UAS requirement tables (mission, Level 1, Level 2 by subsystem).
 - [`requirements_results.pdf`](docs/requirements_results.pdf): requirement vs. predicted worst case and margin, as tables for the report (same as [below](#requirements-vs-results)).
-- [`RFP_summary.md`](docs/RFP_summary.md): a summary of the RFP requirements relevant to GNC.
 - `state_estimation/`: the ESKF derivation (`eskf_reference.pdf`, with its source in `eskf_doc_source.zip`) and `Quadrotor_ESKF_Pixhawk_CascadedPID.pdf`.
 
 ---
