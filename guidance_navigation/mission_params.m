@@ -43,6 +43,7 @@ cfg.drone.mu = V.mu;                 % N m/(rad/s)^2, rotational drag
 cfg.motor.f_max = V.f_max;           % N, max thrust per motor
 cfg.motor.f_min = V.f_min;           % N, min thrust per motor
 cfg.motor.tau_m = V.tau_m;           % s, motor spin-up time constant
+cfg.motor.kT    = V.kT;              % N/(rad/s)^2, thrust coefficient
 
 %% Aerodynamics (from common/vehicle_params.m)
 cfg.aero.rho  = V.rho;               % kg/m^3, air density (Boulder)
@@ -80,10 +81,11 @@ cfg.navTs    = 0.02;                 % s, navigation step
 cfg.animTs   = 0.1;                  % s, animation step
 cfg.stopTime = 600;                  % s, Simulink stop time
 
-%% Controller (power sim)
-% The power sim flies D&C's body-tilt controller (dynamics_control/quadrotor_gnc_2/
-% control/ClosedLoopController.m) with D&C's tuned gains and speed caps, read from
-% the GB block of dynamics_control/quadrotor_gnc_2/run_all_designs.m. Retune there.
+%% Controller (closed-loop mission sim: G&N power sim and D&C motorf_robust)
+% Both fly D&C's body-tilt controller (dynamics_control/quadrotor_gnc_2/control/
+% ClosedLoopController.m) with D&C's tuned gains, read from the GB block of
+% dynamics_control/quadrotor_gnc_2/run_all_designs.m. Retune there.
+cfg.ctrl.v_cap   = 0.5;              % m/s, velocity-command cap (room above vNom to correct drift)
 cfg.ctrl.acc_ff  = true;             % feed the mission acceleration forward
 
 %% Power and battery
@@ -93,11 +95,23 @@ cfg.battery.cells        = 6;        % series cells (6S)
 cfg.battery.V_cell       = 3.7;      % V, nominal per cell (constant-voltage model)
 cfg.battery.usable       = 0.8;      % fraction usable before the reserve
 
-%% Wind (cases with wind = true)
-cfg.wind.speed  = 1;                 % m/s, mean wind
+%% Test conditions for the closed-loop mission sim (G&N power sim and D&C motorf_robust)
+% Defined only here; D&C's main_motorf_robust.m reads them from this file.
+
+% Wind (cases with wind = true): mean wind + MIL-F-8785C Dryden gusts
+cfg.wind.speed  = 3;                 % m/s, mean wind
 cfg.wind.to_deg = 90;                % deg, direction blown toward (90 = east)
 cfg.wind.W20    = 5;                 % m/s, Dryden intensity (7.7 light, 15 moderate)
+cfg.wind.h      = cfg.altitude;      % m AGL, altitude for the Dryden scales
 cfg.wind.seed   = 1;
+
+% Sensor / estimate noise (cases with noise = true): first-order colored noise on
+% the state the controller sees; 1-sigma value and correlation time per channel
+cfg.noise.pos  = 0.05;          cfg.noise.tau_pos  = 0.5;    % m,     s
+cfg.noise.att  = deg2rad(0.3);  cfg.noise.tau_att  = 0.1;    % rad,   s
+cfg.noise.vel  = 0.05;          cfg.noise.tau_vel  = 0.2;    % m/s,   s
+cfg.noise.rate = deg2rad(0.5);  cfg.noise.tau_rate = 0.01;   % rad/s, s
+cfg.noise.seed = 2;
 
 %% ESKF in the loop (cases with eskf = 'pvt' or 'rtk'); sensor specs in eskf16_specs.m
 cfg.eskf.board       = 'pixhawk6c';
@@ -111,15 +125,18 @@ cfg.eskf.bg0         = deg2rad([0.15; -0.10; 0.20]); % rad/s, true gyro bias
 cfg.eskf.ba0         = [0.05; -0.03; 0.08];          % m/s^2, true accel bias
 cfg.eskf.seed        = 3;
 
-%% Power sim cases (eskf '': controller sees the true state)
+%% Cases (all fly the same mission, gusts and noise)
+%   eskf '': controller sees the true state (+ colored noise if noise = true)
+%   eskf 'pvt' / 'rtk': controller sees the ESKF estimate, GPS standalone / RTK
 cfg.cases = struct( ...
-  'name', {'Ideal', 'Wind + gusts', 'Wind + gusts + ESKF (GPS)', 'Wind + gusts + ESKF (RTK)'}, ...
-  'wind', {false,   true,           true,                        true}, ...
-  'eskf', {'',      '',             'pvt',                       'rtk'});
+  'name',  {'Ideal', 'Wind + gusts', 'Wind + gusts + noise', 'Wind + gusts + ESKF (GPS)', 'Wind + gusts + ESKF (RTK)'}, ...
+  'wind',  {false,   true,           true,                   true,                        true}, ...
+  'noise', {false,   false,          true,                   false,                       false}, ...
+  'eskf',  {'',      '',             '',                     'pvt',                       'rtk'});
 
 cfg.psim.dt        = 0.004;          % s, RK4 step (250 Hz)
 cfg.psim.t_end     = Inf;            % s, Inf: whole mission
-cfg.psim.plot_case = 4;              % case shown in the detailed figures
+cfg.psim.plot_case = 5;              % case shown in the detailed figures (RTK)
 
 %% Derived
 cfg.cameraFootprintWidth  = 2*cfg.altitude*tand(cfg.cameraCrossTrackFOV/2);   % m, across the lanes

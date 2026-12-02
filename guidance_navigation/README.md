@@ -68,16 +68,11 @@ All `%#codegen` functions can be used directly in MATLAB Function blocks.
 
 ## Power simulation (`power/`)
 
-The planned mission is flown through a closed-loop quadrotor simulation: velocity command → D&C's body-tilt cascade controller (`dynamics_control/quadrotor_gnc_2/control/ClosedLoopController.m`, with D&C's tuned gains from `run_all_designs.m`) → motor mixer → motor saturation and lag → nonlinear EOM with wind, gust and drag (RK4, 250 Hz). Four cases are set in `cfg.cases`: ideal; wind + gusts; wind + gusts + ESKF with standalone GPS; wind + gusts + ESKF with RTK GPS. In the ESKF cases the controller sees the estimate of a 16-state error-state Kalman filter (`common/eskf16/` at the repo root, from the D&C team) driven by simulated IMU, baro and GPS. Motor forces are then converted to electrical power.
+The planned mission is flown by the project's one closed-loop mission simulation, `dynamics_control/quadrotor_gnc_2/motorf_robust/SimulateMission.m`, which D&C's robust mission sim also uses: velocity command → D&C's body-tilt cascade controller (`ClosedLoopController.m`, with D&C's tuned gains from `run_all_designs.m`) → motor mixer → motor saturation and lag → nonlinear EOM with wind, gust and drag (RK4, 250 Hz). The test conditions are set in `mission_params.m`: mean wind and Dryden gusts (`cfg.wind`), estimate noise (`cfg.noise`), the ESKF (`cfg.eskf`) and five cases (`cfg.cases`): ideal; wind + gusts; wind + gusts + noise; wind + gusts + ESKF with standalone GPS; wind + gusts + ESKF with RTK GPS. In the ESKF cases the controller sees the estimate of a 16-state error-state Kalman filter (`common/eskf16/` at the repo root, from the D&C team) driven by simulated IMU, baro and GPS. `power_sim.m` then converts the motor forces to electrical power and battery use.
 
 | File | Purpose |
 |---|---|
-| `power_sim.m` | Driver: `results = power_sim(cfg)`. Prints force, estimate-error and power tables; writes figures and a CSV to `power/figures/`. |
-| `closed_loop_eom.m` | One state derivative: mission tracking, D&C controller, mixer, motor lag, plant. |
-| `compute_motor_forces.m` | Mixer: thrust and moments → f1 through f4. |
-| `quadrotor_eom.m` | 12-state nonlinear EOM with air-relative drag and a center-of-pressure moment. |
-| `dryden_gusts.m` | MIL-F-8785C low-altitude Dryden turbulence in NED. |
-| `mission_reference.m` | Interpolates the sampled mission p, v, a at time t. |
+| `power_sim.m` | Driver: `results = power_sim(cfg)`. Flies every case with `SimulateMission`, then adds the power model. Prints force, estimate-error and power tables; writes figures and a CSV to `power/figures/`. |
 | `motor_power.m` | Per-motor power from thrust, P = P_hover·(f/f_hover)^n. |
 | `long_flight_power.m` | Square AOI sized for a ~15 min mission, flown for the battery margin. |
 | `plot_motor_forces.m`, `plot_mission_power.m`, `plot_mission_tw.m`, `plot_noise_filter.m` | Figures: motor forces and tracking, power and energy, thrust-to-weight, sensor noise vs. filtered estimate. |

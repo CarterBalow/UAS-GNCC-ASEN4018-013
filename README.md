@@ -26,7 +26,8 @@ This part plans the mission (takeoff, transit, boustrophedon search over a polyg
 | `mission_params.m` | All settings. The `cfg.run` flags choose what `run_mission` runs. |
 
 - `gn/` holds the planning code: search pattern, path smoothing, sequencer, coverage checks.
-- `power/` holds the closed-loop motor-force and power-draw sim. It flies D&C's controller (`ClosedLoopController.m`, with D&C's tuned gains), and its ESKF cases use D&C's filter from [`common/eskf16/`](#common--shared-code).
+- `power/` holds the power and battery model. The flight itself comes from the shared mission simulation (`SimulateMission.m`, below), so power results and D&C's tracking results come from the same flight.
+- `mission_params.m` also sets the test conditions for both teams' mission sims: wind (3 m/s mean + Dryden gusts), estimate noise, the ESKF and the cases.
 - [guidance_navigation/README.md](guidance_navigation/README.md) describes every file.
 
 Requires Simulink, UAV Toolbox, Stateflow and Aerospace Blockset.
@@ -47,7 +48,7 @@ Cascade PID control of body-tilt and thrust-vectoring quadrotor designs. Include
 | `design_gains.m`, `tune_gains.m`, `tune_gains_robust.m` | Gain design, and pattern-search tuning (ideal and robust). |
 | `monte_carlo.m` | Robustness check on randomized targets, attitudes and vehicle parameters. |
 | `DR2_wind_response.m`, `DR1 test response/` | Tests for the DR1 and DR2 requirements. |
-| `motorf_robust/main_motorf_robust.m` | Per-motor thrust over the full mission with wind, gusts, sensor noise and motor lag, with the ESKF in the loop. By default (`SIM.mission = 'gn'`) it flies the mission straight from the G&N planner, the same one the G&N power sim flies. `'acc_att'` (the Simulink CSV) and `'vel_acc'` are still available. |
+| `motorf_robust/main_motorf_robust.m` | Per-motor thrust over the full mission with wind, gusts, sensor noise and motor lag, with the ESKF in the loop. The flight is `motorf_robust/SimulateMission.m`, **the project's one mission simulation**, which the G&N power sim also calls. Wind, noise, ESKF and cases come from `guidance_navigation/mission_params.m`. By default (`SIM.mission = 'gn'`) it flies the mission straight from the G&N planner, the same one the G&N power sim flies. `'acc_att'` (the Simulink CSV) and `'vel_acc'` are still available. |
 | `state estimation/Extended_Kalman_filter_quadrotor.m` | ESKF for the Pixhawk 6C IMU, barometer and F9P GNSS. The derivation is in `eskf_reference.pdf`. The in-loop filter functions it describes are in [`common/eskf16/`](#common--shared-code). |
 
 `analysis/` and `plotting/` hold helper functions. Output goes to the `figures/` folders.
