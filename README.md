@@ -105,7 +105,7 @@ To change the vehicle, edit only this file. **Current values are G&N's, pending 
 
 How the simulated design compares with the requirements in [`docs/requirements.tex`](docs/requirements.tex). Only requirements this code can show are listed; the rest are covered at the end.
 
-**Conditions:** vehicle from `common/vehicle_params.m` (3.2 kg, **pending airframe confirmation**) and D&C's 11/05 tuned gains. Each run flies the G&N planner's mission (5 × 5 m AOI, 1.5 m altitude, 0.45 m/s) with a 3 m/s mean wind plus Dryden gusts, unless a row says otherwise. "RTK" and "GPS" mean the controller flies on the ESKF estimate with RTK or standalone GPS. All values come from `generate_all_figures` (search times from `mission_stats.m`) and will change when the vehicle and gains are final.
+**Conditions:** vehicle from `common/vehicle_params.m` (3.2 kg, **pending airframe confirmation**) and D&C's 11/05 tuned gains. Each run flies the G&N planner's mission (5 × 5 m AOI, 1.5 m altitude, 0.45 m/s) with a 3 m/s mean wind plus Dryden gusts, unless a row says otherwise. "RTK" and "GPS" mean the controller flies on the ESKF estimate with RTK or standalone GPS. All values come from `generate_all_figures` (search times and straight/curved tracking from `mission_stats.m`, 30 random AOIs with new disturbance seeds each run) and will change when the vehicle and gains are final.
 
 Status: **Met**, **Met with RTK** (met only with RTK GPS), **Marginal** (within a few percent of the limit), **Not met**, **Not simulated**.
 
@@ -134,8 +134,8 @@ Status: **Met**, **Met with RTK** (met only with RTK GPS), **Marginal** (within 
 | UAS-GNCC-9.7, 9.8 | Pitch, roll settling ≤ 4 s | 0.79 s, 0.77 s | Met | same |
 | UAS-GNCC-9.10, 9.11 | Pitch, roll overshoot ≤ 10 % | 10.98 %, 10.85 % | Marginal (not met) | same |
 | UAS-GNCC-9.3, 9.6, 9.9, 9.12 | Yaw rise, error, settling, overshoot | No yaw step test exists | Not simulated | — |
-| UAS-GNCC-10.1 | Straight paths within ±10 cm (3 DOF) | Whole mission, straights and turns: max horizontal 0.069 m, max vertical 0.061 m (RTK); 0.58 m / 0.20 m (GPS). `mission_stats.m` splits straight vs. curved over 30 runs. | Met with RTK | `figures/4_mission_simulation/tracking_*.png` |
-| UAS-GNCC-10.2 | Curved paths within ±50 cm (3 DOF) | Same run: ≤ 0.07 m (RTK); ≤ 0.58 m horizontal (GPS, over the whole mission) | Met with RTK | same |
+| UAS-GNCC-10.1 | Straight paths within ±10 cm (3 DOF) | 30 runs on random AOIs, max horizontal error on straights per run: 0.086 ± 0.017 m (RTK; some runs exceed 0.10 m), 0.40 ± 0.11 m (GPS). Vertical error ≤ 0.061 m (RTK, reference mission). | Marginal with RTK | `mission_stats.m` |
+| UAS-GNCC-10.2 | Curved paths within ±50 cm (3 DOF) | Same 30 runs, curves: 0.058 ± 0.014 m (RTK), 0.24 ± 0.07 m (GPS) | Met | `mission_stats.m` |
 | UAS-GNCC-10 | Final location within ±50 cm | Max horizontal error over the whole mission: 0.069 m (RTK), 0.58 m (GPS) | Met with RTK | `figures/4_mission_simulation/tracking_*.png` |
 
 ### Navigation and state estimation (ESKF in the loop, Pixhawk 6C + F9P)
