@@ -191,7 +191,7 @@ main_quadrotor_sim_thrustvec_separate;
 
 %% 3-way transient comparison (time constants, damping ratios, max errors)
 this_dir = fileparts(mfilename('fullpath'));
-fig_dir  = fullfile(this_dir, 'figures');
+fig_dir  = fullfile(fileparts(fileparts(this_dir)), 'figures', '2_control_design');   % repo figures/
 fprintf('\n================ TRANSIENT COMPARISON (all designs) ================\n');
 PrintTransientTable(RUN_ALL.metrics);
 if RUN_ALL.plot.comparison_table   % (PLOT itself is cleared by the mains)

@@ -137,7 +137,7 @@ for d = 1:numel(TUNE.designs)
 end
 fprintf('\n===== Tuned gains (GB./GT. lines) =====\n');
 fprintf('%s\n', out{:});
-fig_dir = fullfile(this_dir, 'figures');
+fig_dir = fullfile(fileparts(fileparts(this_dir)), 'figures', '2_control_design');   % repo figures/
 if ~exist(fig_dir, 'dir'), mkdir(fig_dir); end
 fid = fopen(fullfile(fig_dir, 'tuned_gains.txt'), 'w');
 fprintf(fid, '%s\n', out{:});  fclose(fid);

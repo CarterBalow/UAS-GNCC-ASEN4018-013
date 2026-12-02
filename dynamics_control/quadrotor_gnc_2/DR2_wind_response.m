@@ -126,7 +126,7 @@ for j = 1:numel(SIG)
     rows(j,:) = {Sg.plain, Sg.unit, M.y0, M.y_trim, M.peak_dev, M.t_peak, M.t_r, M.Mp, M.t_s, ...
                  M.tol, M.in_bound};
 end
-fig_dir = fullfile(this_dir, 'figures');
+fig_dir = fullfile(fileparts(fileparts(this_dir)), 'figures', '3_requirement_tests');   % repo figures/
 for f = 1:2
     figure(fh(f));
     if exist('sgtitle', 'file'), sgtitle(fig_titles{f}, 'FontSize', 11); end
@@ -136,8 +136,8 @@ figure(fh(2));  SaveCurrentFigure(fig_dir, 'DR2_wind_response_position.png');
 
 %% Console + CSV
 PrintMetrics(base, 'wind onset', DR.band, rows, fullfile(fig_dir, 'DR2_wind_response_metrics.csv'));
-fprintf(['Saved figures/DR2_wind_response.png, figures/DR2_wind_response_position.png ' ...
-         'and figures/DR2_wind_response_metrics.csv\n']);
+fprintf(['Saved figures/3_requirement_tests/DR2_wind_response.png, figures/3_requirement_tests/DR2_wind_response_position.png ' ...
+         'and figures/3_requirement_tests/DR2_wind_response_metrics.csv\n']);
 
 %% ================= Attitude step: pitch and roll together =================
 %% Still air, hovering at the hold point. At att_step_t0 the SAME step,
@@ -176,7 +176,7 @@ if DR.att_step
     SaveCurrentFigure(fig_dir, 'DR2_attitude_step.png');
     fprintf('\n');
     PrintMetrics(base_p, 'the step', DR.band, rows_p, fullfile(fig_dir, 'DR2_attitude_step_metrics.csv'));
-    fprintf('Saved figures/DR2_attitude_step.png and figures/DR2_attitude_step_metrics.csv\n');
+    fprintf('Saved figures/3_requirement_tests/DR2_attitude_step.png and figures/3_requirement_tests/DR2_attitude_step_metrics.csv\n');
 end
 
 %% ============================ local functions ==========================

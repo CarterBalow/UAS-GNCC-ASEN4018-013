@@ -41,7 +41,7 @@
 %% The filter is initialized from a 2 s pre-arm still window, then runs at the
 %% sim rate. Its estimate is held over each RK4 step (as meas_noise =
 %% x_hat - x_true), the same way the AR(1) noise cases are.
-%% Outputs go to motorf_robust/figures/.
+%% Outputs go to the repo's figures/4_mission_simulation/.
 
 clc; clear; close all;
 this_dir = fileparts(mfilename('fullpath'));
@@ -168,7 +168,7 @@ fprintf('\n(df = f_i minus the mean of the four motors at that instant;\n');
 fprintf(' along = error along the mission direction, xtrk = across it, lag = mean time behind)\n');
 
 %% Figures + CSV
-fig_dir = fullfile(this_dir, 'figures');
+fig_dir = fullfile(fileparts(fileparts(root_dir)), 'figures', '4_mission_simulation');   % repo figures/
 if ~exist(fig_dir, 'dir'), mkdir(fig_dir); end
 PlotMotorfRobust(results, SIM.plot_case, P, M, fig_dir, SIM.save_png);
 if SIM.plot_3d

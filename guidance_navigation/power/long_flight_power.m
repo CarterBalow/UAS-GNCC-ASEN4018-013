@@ -24,7 +24,7 @@ if isfield(cfg, 'aoiPoly')
     cfg = rmfield(cfg, 'aoiPoly');
 end
 
-fig_dir = fullfile(this_dir, 'figures', cfg.run.fig_sub);
+fig_dir = fullfile(fileparts(root), 'figures', '5_power_battery', cfg.run.fig_sub);
 
 %% Square side whose mission is closest to T_target
 T_s = nan(size(sides_m));

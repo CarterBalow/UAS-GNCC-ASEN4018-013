@@ -122,7 +122,7 @@ fprintf('Linear-model design (overshoot target %.1f%% = %.0f%% spec x %.1f margi
 fprintf('%s\n', report{:});
 fprintf('\n===== Designed gains =====\n');
 fprintf('%s\n', out{:});
-fig_dir = fullfile(this_dir, 'figures');
+fig_dir = fullfile(fileparts(fileparts(this_dir)), 'figures', '2_control_design');   % repo figures/
 if ~exist(fig_dir, 'dir'), mkdir(fig_dir); end
 fid = fopen(fullfile(fig_dir, 'designed_gains.txt'), 'w');
 fprintf(fid, '%s\n', report{:});  fprintf(fid, '%s\n', out{:});  fclose(fid);

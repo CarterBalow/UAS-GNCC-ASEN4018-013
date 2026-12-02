@@ -101,7 +101,7 @@ if n_pow > 0
     end
 
     fprintf('\n');
-    tmp = fullfile(root, 'power', 'figures', base.run.fig_sub);
+    tmp = fullfile(fileparts(root), 'figures', '5_power_battery', base.run.fig_sub);
 
     if exist(tmp, 'dir')
         rmdir(tmp, 's');

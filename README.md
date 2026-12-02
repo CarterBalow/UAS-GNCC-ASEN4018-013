@@ -2,13 +2,14 @@
 
 Code for the UAS (quadrotor) half of the DROIDS project, ASEN 4018 Senior Design, Section 013. The quadrotor flies to an area of interest, searches it for an ArUco marker, and returns home.
 
-The repo has three parts, one for each piece of the GNC work, plus shared code in `common/` and `docs/`.
+The repo has three parts, one for each piece of the GNC work, plus shared code in `common/`, all output figures in [`figures/`](figures/README.md), and `docs/`.
 
 ```
 guidance_navigation/   G&N: mission planning, search pattern, trajectories, power  (Carter)
 dynamics_control/      D&C: vehicle dynamics, controllers, motor mixing, state estimation  (Liam, Sovann)
 integrated_model/      Simulink: G&N and D&C combined in one closed-loop model  (Andrei)
 common/                shared by every part: the vehicle definition and the ESKF
+figures/               every figure the scripts produce, in report order (see figures/README.md)
 docs/                  RFP, lecture slides, RFP summary
 ```
 
@@ -51,7 +52,7 @@ Cascade PID control of body-tilt and thrust-vectoring quadrotor designs. Include
 | `motorf_robust/main_motorf_robust.m` | Per-motor thrust over the full mission with wind, gusts, sensor noise and motor lag, with the ESKF in the loop. The flight is `motorf_robust/SimulateMission.m`, **the project's one mission simulation**, which the G&N power sim also calls. Wind, noise, ESKF and cases come from `guidance_navigation/mission_params.m`. By default (`SIM.mission = 'gn'`) it flies the mission straight from the G&N planner, the same one the G&N power sim flies. `'acc_att'` (the Simulink CSV) and `'vel_acc'` are still available. |
 | `state estimation/Extended_Kalman_filter_quadrotor.m` | ESKF for the Pixhawk 6C IMU, barometer and F9P GNSS. The derivation is in `eskf_reference.pdf`. The in-loop filter functions it describes are in [`common/eskf16/`](#common--shared-code). |
 
-`analysis/` and `plotting/` hold helper functions. Output goes to the `figures/` folders.
+`analysis/` and `plotting/` hold helper functions. Figures, metric tables and gain files go to the repo's [`figures/`](figures/README.md) (folders 2, 3, 4 and 6).
 Do not rename `state estimation/`: several scripts refer to that folder by name.
 
 ### `quadrotor_gnc/` — first version (Liam)

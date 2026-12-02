@@ -45,7 +45,7 @@
 % error in all 12 states with +/-3 sigma, normalized position error + position
 % NEES, bias errors, NEES/NIS; plus one figure comparing all cases.
 %
-% Outputs: figures (saved to ./figures), the cell array RES (one struct per case)
+% Outputs: figures (saved to the repo's figures/6_state_estimation/), the cell array RES (one struct per case)
 % in the workspace, and
 % (optionally) eskf_estimate.csv in the 12-state controller format
 %   [t xE yE zE phi theta psi uB vB wB p q r]  -- ready for ClosedLoopController.m
@@ -165,7 +165,7 @@ baro_every = max(1, round(1/(SET.baro_rate*dt)));
 is_gps  = false(1,N);  is_gps(1:gps_every:N)   = SET.use_gps;
 is_baro = false(1,N);  is_baro(1:baro_every:N) = SET.use_baro;
 
-fig_dir = fullfile(this_dir, 'figures');
+fig_dir = fullfile(fileparts(fileparts(fileparts(this_dir))), 'figures', '6_state_estimation');   % repo figures/
 if SET.save_png && ~exist(fig_dir, 'dir'), mkdir(fig_dir); end
 fprintf('ESKF  board = %s, GPS = %s, baro = %d, IMU %.0f Hz, baro %.0f Hz, GPS %.0f Hz\n', ...
         S.board, upper(S.gps_mode), SET.use_baro, 1/dt, SET.baro_rate, SET.gps_rate);

@@ -277,7 +277,7 @@ end
 
 %% Save figures
 if cfg.run.save_figs
-    fig_dir = fullfile(fileparts(mfilename('fullpath')), 'gn', 'figures');
+    fig_dir = fullfile(fileparts(fileparts(mfilename('fullpath'))), 'figures', '1_mission_planning');
     figs = [fig_wp, fig_path, fig_speed, fig_ned, fig_cmp];
     files = {'waypoint_plan.png', 'smoothed_path.png', 'speed_accel.png', 'ned_vel_accel.png', 'waypoints_vs_smoothed.png'};
 

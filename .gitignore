@@ -13,6 +13,5 @@ Thumbs.db
 
 # Generated output
 integrated_model/Most-Current-Sim-Build/results/
-guidance_navigation/power/figures/
-guidance_navigation/gn/figures/
+figures/5_power_battery/_mission_stats_tmp/
 guidance_navigation/quadrotor_gnc 2/

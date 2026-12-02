@@ -72,7 +72,7 @@ The planned mission is flown by the project's one closed-loop mission simulation
 
 | File | Purpose |
 |---|---|
-| `power_sim.m` | Driver: `results = power_sim(cfg)`. Flies every case with `SimulateMission`, then adds the power model. Prints force, estimate-error and power tables; writes figures and a CSV to `power/figures/`. |
+| `power_sim.m` | Driver: `results = power_sim(cfg)`. Flies every case with `SimulateMission`, then adds the power model. Prints force, estimate-error and power tables; writes figures and a CSV to the repo's `figures/5_power_battery/`. |
 | `motor_power.m` | Per-motor power from thrust, P = P_hover·(f/f_hover)^n. |
 | `long_flight_power.m` | Square AOI sized for a ~15 min mission, flown for the battery margin. |
 | `plot_motor_forces.m`, `plot_mission_power.m`, `plot_mission_tw.m`, `plot_noise_filter.m` | Figures: motor forces and tracking, power and energy, thrust-to-weight, sensor noise vs. filtered estimate. |
@@ -89,4 +89,4 @@ Because the speed limit is 0.45 m/s, power stays close to hover for the whole fl
 
 ## Generated / ignored
 
-`slprj/` and `*.slxc` are Simulink build caches, listed in `.gitignore`. `power/figures/` is regenerated on every power run and is also ignored.
+`slprj/` and `*.slxc` are Simulink build caches, listed in `.gitignore`. Figures are saved to the repo's `figures/` folder: `1_mission_planning/` (run_mission) and `5_power_battery/` (power sim).

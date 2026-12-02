@@ -6,7 +6,7 @@ function results = power_sim(cfg)
 %   RobustQuadrotorEOM with wind/gust drag, RK4 at cfg.psim.dt, one run per cfg.cases
 %   (truth, colored noise, or the ESKF estimate). This function adds the power model:
 %   P = P_hover*(f/f_hover)^n per motor, fit to the cfg.mass row of Weight and Power.xlsx.
-%   Figures and a CSV go to power/figures/.
+%   Figures and a CSV go to the repo's figures/5_power_battery/.
     this_dir = fileparts(mfilename('fullpath'));
     addpath(fullfile(fileparts(this_dir), 'gn'), fileparts(this_dir));
     addpath(this_dir, fullfile(fileparts(fileparts(this_dir)), 'common', 'eskf16'));   % shared ESKF (repo common/)
@@ -175,7 +175,7 @@ function results = power_sim(cfg)
     end
 
     %% Figures and CSV
-    fig_dir = fullfile(this_dir, 'figures');
+    fig_dir = fullfile(fileparts(fileparts(this_dir)), 'figures', '5_power_battery');
     if isfield(cfg.run, 'fig_sub')
         fig_dir = fullfile(fig_dir, cfg.run.fig_sub);
     end

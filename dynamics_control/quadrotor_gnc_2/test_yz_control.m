@@ -46,7 +46,7 @@ end
 state(:,13:15) = Fc_hist;
 state(:,16:18) = Gc_hist;
 
-fig_dir = fullfile(this_dir, 'figures');
+fig_dir = fullfile(fileparts(fileparts(this_dir)), 'figures', '2_control_design');   % repo figures/
 PlotAllStates(t, state, 'Body Tilt - 3D Waypoint (10, 10, -5) with 20 deg Yaw Offset');
 SaveCurrentFigure(fig_dir, 'bodytilt_yz_all_states.png');
 PlotMotorForces(t, motor_forces_hist, 'Motor Thrust Forces - 3D Waypoint');
