@@ -31,7 +31,7 @@
 %%
 %% ESKF cases (CASES.eskf = 'pvt' or 'rtk'): instead of the AR(1) noise, the
 %% cascaded PID (ClosedLoopController) is fed the 16-state ESKF estimate
-%% ('state estimation/eskf16/', same math as Extended_Kalman_filter_quadrotor.m):
+%% ('common/eskf16/' at the repo root, same math as Extended_Kalman_filter_quadrotor.m):
 %%   true state -> synthetic ICM-42688-P IMU + MS5611 baro + F9P GPS
 %%              -> ESKF (predict 250 Hz, baro 50 Hz, GPS 5 Hz) -> controller
 %% Body rates to the controller are bias-corrected gyro through a first-order
@@ -48,6 +48,7 @@ root_dir = fileparts(this_dir);                 % quadrotor_gnc 2
 p_ = strsplit(genpath(root_dir), pathsep);
 p_ = p_(~cellfun(@isempty, p_) & cellfun(@isempty, strfind(p_, '_claude_tmp')));
 addpath(strjoin(p_, pathsep));
+addpath(fullfile(fileparts(fileparts(root_dir)), 'common', 'eskf16'));   % shared ESKF (repo common/)
 q_ = strsplit(path, pathsep);
 q_ = q_(~cellfun(@isempty, strfind(q_, '_claude_tmp')));
 if ~isempty(q_), rmpath(q_{:}); end

@@ -1,7 +1,9 @@
-% Run this script from the UAV_GNC_Project root.
-addpath(fullfile(pwd,'functions'));
-addpath(fullfile(pwd,'scripts'));
-addpath(fullfile(pwd,'models'));
+% Paths are relative to this file, so it runs from any Current Folder.
+% The mission planner (gn_build_mission and its helpers) is the current
+% G&N code in guidance_navigation/gn, not a local copy.
+gnInitFolder = fileparts(mfilename('fullpath'));
+addpath(gnInitFolder);
+addpath(fullfile(fileparts(fileparts(gnInitFolder)),'guidance_navigation','gn'));
 
 cfg.home = [0;0;0];
 cfg.aoiCorner = [6;2];

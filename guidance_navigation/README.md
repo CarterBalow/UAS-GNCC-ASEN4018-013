@@ -68,7 +68,7 @@ All `%#codegen` functions can be used directly in MATLAB Function blocks.
 
 ## Power simulation (`power/`)
 
-The planned mission is flown through a closed-loop quadrotor simulation: velocity command → body-tilt cascade controller → motor mixer → motor saturation and lag → nonlinear EOM with wind, gust and drag (RK4, 250 Hz). Four cases are set in `cfg.cases`: ideal; wind + gusts; wind + gusts + ESKF with standalone GPS; wind + gusts + ESKF with RTK GPS. In the ESKF cases the controller sees the estimate of a 16-state error-state Kalman filter (`eskf16/`, from the D&C team) driven by simulated IMU, baro and GPS. Motor forces are then converted to electrical power.
+The planned mission is flown through a closed-loop quadrotor simulation: velocity command → body-tilt cascade controller → motor mixer → motor saturation and lag → nonlinear EOM with wind, gust and drag (RK4, 250 Hz). Four cases are set in `cfg.cases`: ideal; wind + gusts; wind + gusts + ESKF with standalone GPS; wind + gusts + ESKF with RTK GPS. In the ESKF cases the controller sees the estimate of a 16-state error-state Kalman filter (`common/eskf16/` at the repo root, from the D&C team) driven by simulated IMU, baro and GPS. Motor forces are then converted to electrical power.
 
 | File | Purpose |
 |---|---|
@@ -83,7 +83,6 @@ The planned mission is flown through a closed-loop quadrotor simulation: velocit
 | `long_flight_power.m` | Square AOI sized for a ~15 min mission, flown for the battery margin. |
 | `plot_motor_forces.m`, `plot_mission_power.m`, `plot_mission_tw.m`, `plot_noise_filter.m` | Figures: motor forces and tracking, power and energy, thrust-to-weight, sensor noise vs. filtered estimate. |
 | `plot_colors.m`, `save_figure.m` | Shared palette; PNG export with a light theme. |
-| `eskf16/` | 16-state ESKF (D&C team): init, predict, GPS and baro updates, sensor specs. A copy of `dynamics_control/quadrotor_gnc_2/state estimation/eskf16/`, the source; see the top-level README. |
 | `Weight and Power.xlsx` | Weight and power budget. Sheet3 gives hover and 1.5×-hover power and avionics power for each AUW. |
 
 ### Power model

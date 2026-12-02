@@ -2,12 +2,13 @@
 
 Code for the UAS (quadrotor) half of the DROIDS project, ASEN 4018 Senior Design, Section 013. The quadrotor flies to an area of interest, searches it for an ArUco marker, and returns home.
 
-The repo has three parts, one for each piece of the GNC work, plus `docs/` and `archive/`.
+The repo has three parts, one for each piece of the GNC work, plus shared code in `common/`, `docs/` and `archive/`.
 
 ```
 guidance_navigation/   G&N: mission planning, search pattern, trajectories, power  (Carter)
 dynamics_control/      D&C: vehicle dynamics, controllers, motor mixing, state estimation  (Liam, Sovann)
 integrated_model/      Simulink: G&N and D&C combined in one closed-loop model  (Andrei)
+common/                code used by more than one part (the ESKF)
 docs/                  RFP, lecture slides, RFP summary
 archive/               editor autosaves, Simulink caches, and unused files (kept, not deleted)
 ```
@@ -26,7 +27,7 @@ This part plans the mission (takeoff, transit, boustrophedon search over a polyg
 | `mission_params.m` | All settings. The `cfg.run` flags choose what `run_mission` runs. |
 
 - `gn/` holds the planning code: search pattern, path smoothing, sequencer, coverage checks.
-- `power/` holds the closed-loop motor-force and power-draw sim. It uses a copy of D&C's ESKF in `power/eskf16/` (see [Shared code](#shared-code-duplicate-eskf16)).
+- `power/` holds the closed-loop motor-force and power-draw sim. Its ESKF cases use D&C's filter from [`common/eskf16/`](#common--shared-code).
 - [guidance_navigation/README.md](guidance_navigation/README.md) describes every file.
 
 Requires Simulink, UAV Toolbox, Stateflow and Aerospace Blockset.
@@ -46,7 +47,7 @@ Cascade PID control of body-tilt and thrust-vectoring quadrotor designs. Include
 | `monte_carlo.m` | Robustness check on randomized targets, attitudes and vehicle parameters. |
 | `DR2_wind_response.m`, `DR1 test response/` | Tests for the DR1 and DR2 requirements. |
 | `motorf_robust/main_motorf_robust.m` | Per-motor thrust over the full mission with wind, gusts, sensor noise and motor lag, with the ESKF in the loop. |
-| `state estimation/Extended_Kalman_filter_quadrotor.m` | ESKF for the Pixhawk 6C IMU, barometer and F9P GNSS. The derivation is in `eskf_reference.pdf`. |
+| `state estimation/Extended_Kalman_filter_quadrotor.m` | ESKF for the Pixhawk 6C IMU, barometer and F9P GNSS. The derivation is in `eskf_reference.pdf`. The in-loop filter functions it describes are in [`common/eskf16/`](#common--shared-code). |
 
 `analysis/` and `plotting/` hold helper functions. Output goes to the `figures/` folders.
 Do not rename `state estimation/`: several scripts refer to that folder by name.
@@ -70,12 +71,13 @@ The first version (10/26) of the D&C Simulink integration. **It is superseded by
 ### `Most-Current-Sim-Build/` — current integrated model (Andrei)
 G&N mission planning combined with the D&C vehicle model and velocity-loop controller in `gnc_uav_toolbox_DCIntegration.slx`.
 
-1. Set MATLAB's Current Folder to `integrated_model/Most-Current-Sim-Build/`. The init scripts add paths relative to `pwd`.
-2. Run `gn_main.m`. It initializes with `gnc_init_dcintegration.m`, then simulates, animates and plots the mission.
+Run `gn_main.m`. It initializes with `gnc_init_dcintegration.m`, then simulates, animates and plots the mission. It works from any Current Folder.
+
+**The mission planner is the G&N code itself.** `gnc_init_dcintegration.m` puts `guidance_navigation/gn/` on the path and calls its `gn_build_mission`, so a change to the planner shows up in the integrated model with nothing to copy. (The build used to carry its own 11/03 copies of these functions. They are in `archive/`, and the current planner gives the same waypoints for this model's AOI.)
 
 `gn_main` also writes `results/mission_acceleration_attitude.csv`, which contains time, NED acceleration, and roll/pitch/yaw. **This is the truth input for Liam's ESKF** (`dynamics_control/quadrotor_gnc_2/state estimation/`).
 
-`plan_mission.m`, `search_boustrophedon.m`, `smooth_path.m` and `gn_build_mission.m` here are earlier copies of the G&N functions, which the Simulink build depends on. The current versions are in `guidance_navigation/gn/`.
+Requires Simulink, UAV Toolbox and Aerospace Blockset (the model's heading-DCM block).
 
 ### `gn_simulink_prototype/` (Andrei)
 An earlier standalone G&N Simulink model: a serpentine search over a random AOI, in ENU coordinates. Run `run_multirotor_mission()` from that folder, or pass a seed: `run_multirotor_mission(42)`. See its [README](integrated_model/gn_simulink_prototype/README.md).
@@ -98,17 +100,16 @@ Files that aren't part of any run path, moved here instead of being deleted. Eac
 | `quadrotor_gnc_2/figures.zip` | An older (11/05) copy of `figures/` |
 | `quadrotor_gnc_2/matlab_workspace.mat` | A saved workspace that no script loads |
 | `quadrotor_gnc_2/state estimation/Model_Predictive_controller_quadrotor.m` | An empty placeholder |
+| `guidance_navigation/power/eskf16/` | G&N's old copy of the ESKF, byte-identical to `common/eskf16/` |
+| `integrated_model/Most-Current-Sim-Build/{gn_build_mission, plan_mission, search_boustrophedon, smooth_path}.m` | 11/03 copies of the G&N planner, replaced by `guidance_navigation/gn/` |
+| `integrated_model/Most-Current-Sim-Build/gn_init.m` | An early init script (placeholder 1.5 kg vehicle) that `gn_main` no longer calls |
 
-## Shared code: duplicate `eskf16/`
-The 16-state ESKF exists in two places on purpose:
+## common/ — shared code
+**`eskf16/`** is the 16-state error-state Kalman filter (IMU prediction, GPS and barometer updates, Pixhawk 6C / F9P sensor specs), written by the D&C team. Both teams fly it in the loop:
 
-| Copy | Team | Used by |
+| Part | Script | Cases |
 |---|---|---|
-| `dynamics_control/quadrotor_gnc_2/state estimation/eskf16/` | D&C (**source**) | `motorf_robust/main_motorf_robust.m`, `motorf_robust/doc_eskf_snapshots.m` |
-| `guidance_navigation/power/eskf16/` | G&N (copy) | `power/power_sim.m` (the ESKF cases), selected in `mission_params.m` |
+| D&C | `dynamics_control/quadrotor_gnc_2/motorf_robust/main_motorf_robust.m`, `doc_eskf_snapshots.m` | ESKF with standalone GPS and with RTK |
+| G&N | `guidance_navigation/power/power_sim.m` | the ESKF cases in `cfg.cases` (`mission_params.m`) |
 
-The D&C team wrote the filter. G&N keeps its own copy so the power simulation runs without the D&C folder on the path. All 14 files in the G&N copy are byte-identical to the D&C copy. The D&C copy also has two extra quaternion helpers, `eskf16_qconj.m` and `eskf16_qlog.m`, which the G&N power sim doesn't need.
-
-**Don't add both folders to the MATLAB path at once.** The functions have the same names, and MATLAB will use whichever folder comes first on the path. Each part's scripts only add their own copy, so running them as described above is safe.
-
-If the filter changes, edit the D&C copy and re-copy it into `guidance_navigation/power/eskf16/`. The filter's derivation is in `dynamics_control/quadrotor_gnc_2/state estimation/eskf_reference.pdf`.
+Each of those scripts adds `common/eskf16/` to the path itself, so there's nothing to set up. There is one copy: a change to the filter reaches both teams' simulations. The derivation is in `dynamics_control/quadrotor_gnc_2/state estimation/eskf_reference.pdf`.

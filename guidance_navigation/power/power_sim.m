@@ -9,7 +9,7 @@ function results = power_sim(cfg)
 
     this_dir = fileparts(mfilename('fullpath'));
     addpath(fullfile(fileparts(this_dir), 'gn'), fileparts(this_dir));
-    addpath(this_dir, fullfile(this_dir, 'eskf16'));
+    addpath(this_dir, fullfile(fileparts(fileparts(this_dir)), 'common', 'eskf16'));   % shared ESKF (repo common/)
 
     if nargin < 1
         cfg = mission_params();

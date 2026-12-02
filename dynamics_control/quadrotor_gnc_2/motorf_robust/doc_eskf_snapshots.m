@@ -8,7 +8,7 @@ function doc_eskf_snapshots(eskf_mode, use_baro, out_file)
 this_dir = fileparts(mfilename('fullpath'));
 root_dir = fileparts(this_dir);
 addpath(this_dir, fullfile(root_dir, 'control'), fullfile(root_dir, 'mixing'), ...
-        fullfile(root_dir, 'analysis'), fullfile(root_dir, 'state estimation', 'eskf16'));
+        fullfile(root_dir, 'analysis'), fullfile(fileparts(fileparts(root_dir)), 'common', 'eskf16'));   % shared ESKF (repo common/)
 
 %% ---- SETTINGS: copied from main_motorf_robust.m ----
 S0 = LoadRunAllSettings(root_dir);  P = S0.P;  GB = S0.GB;
