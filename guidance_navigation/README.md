@@ -3,7 +3,7 @@
 This folder has three parts:
 
 - **Mission planning.** A boustrophedon (lawnmower) search over an area of interest (AOI), smoothed into five flight stages: takeoff, transit, search, return, and landing.
-- **A Simulink model** that flies the planned mission.
+- **A Simulink model** that flies the planned mission (Andrei's `gncc_uav_toolbox.slx` in `integrated_model/Most-Current-Sim-Build/`; `run_mission` adds that folder to the path).
 - **A power simulation** (`power/`) that flies the mission closed loop and turns the motor forces into battery energy.
 
 All coordinates are local NED (North, East, Down). Units are SI. Variable names carry their units as suffixes (`_m`, `_mps`, `_mps2`, `_rad`, `_s`, `_N`, `_W`, ...).
@@ -44,7 +44,7 @@ At run time (MATLAB loop or Simulink):
 | `run_mission.m` | Main script. Plans the mission, prints a summary and coverage, and plots the waypoint plan, the smoothed path, speed/acceleration by stage, and waypoints vs. smoothed path. Optionally flies the marker scenario, the Simulink model and the power simulation. |
 | `mission_params.m` | Every input, returned as `cfg`. Flat fields feed the planner and Simulink; grouped structs (`cfg.drone`, `cfg.wind`, ...) feed the power simulation. |
 | `mission_stats.m` | Search and mission times over 300 random AOIs (full search and marker found), and max tracking error on straight and curved flight over 30 closed-loop runs per case. |
-| `gncc_uav_toolbox.slx` | Simulink model (UAV Toolbox multirotor) that flies the mission. Run `gn_init` first. |
+| (Simulink model) | `integrated_model/Most-Current-Sim-Build/gncc_uav_toolbox.slx` (UAV Toolbox multirotor) flies the mission; `gn_init` sets up its workspace. The earlier G&N copy is in `historical/gn_simulink_model/`. |
 
 ## Mission planning (`gn/`)
 

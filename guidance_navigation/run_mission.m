@@ -259,6 +259,9 @@ end
 
 %% Simulink
 if cfg.run.simulink
+    % Andrei's current G&N Simulink model (integrated_model/Most-Current-Sim-Build/gncc_uav_toolbox.slx);
+    % it reads the cfg, C, searchW, homeAir, entryPoint, lastPoint and buses gn_init defined above.
+    addpath(fullfile(fileparts(fileparts(mfilename('fullpath'))), 'integrated_model', 'Most-Current-Sim-Build'));
     out = sim('gncc_uav_toolbox', 'StopTime', num2str(T_end_s + 60));
     ph = out.phaseLog;
     t_done_s = ph.Time(find(squeeze(ph.Data) == 6, 1));

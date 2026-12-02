@@ -20,7 +20,7 @@ rehash;  clear p_ q_
 %   2) Thrust vec COMMON   (all four props share one gamma / eta)
 %   3) Thrust vec SEPARATE (each prop has its own gamma_i / eta_i)
 %
-% Outputs (all saved as PNGs into the repo's figures/3_requirement_tests/):
+% Outputs (all saved as PNGs into the repo's figures/3_requirement_tests/DR1/):
 %   dr1_bodytilt_all_states.png / _motor_forces.png
 %   dr1_thrustvec_common_all_states.png / _motor_forces.png / _propeller_tilt.png
 %   dr1_thrustvec_separate_all_states.png / _motor_forces.png / _propeller_tilt.png
@@ -46,7 +46,7 @@ ref    = MergeFields(ref, LoadTunedGains(root_dir, 'bodytilt'));
 tspan = [0, 5];   % inner-loop dynamics are fast; the disturbance should
                    % settle out well within this window
 
-fig_dir = fullfile(fileparts(fileparts(root_dir)), 'figures', '3_requirement_tests');   % repo figures/
+fig_dir = fullfile(fileparts(fileparts(root_dir)), 'figures', '3_requirement_tests', 'DR1');   % repo figures/
 
 %% ------------------- Body tilt (thrust input control) -------------------
 % 23-element state: 1:12 real states [x y z phi theta psi u v w p q r],

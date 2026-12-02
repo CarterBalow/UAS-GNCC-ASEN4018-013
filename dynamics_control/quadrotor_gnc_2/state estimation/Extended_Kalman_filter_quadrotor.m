@@ -660,7 +660,13 @@ x.P = 0.5*(x.P + x.P.');
 end
 
 function save_fig_(do_save, fig_dir, name)
-if do_save, saveas(gcf, fullfile(fig_dir, name)); end
+% one subfolder per GPS mode: rtk/ or standalone_gps/ (pvt)
+if ~do_save, return; end
+sub = 'standalone_gps';
+if contains(name, '_rtk'), sub = 'rtk'; end
+d = fullfile(fig_dir, sub);
+if ~exist(d, 'dir'), mkdir(d); end
+saveas(gcf, fullfile(d, name));
 end
 
 function S = skew_(a)

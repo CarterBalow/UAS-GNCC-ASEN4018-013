@@ -179,7 +179,7 @@ out{end+1} = sprintf('GB.kpy_pos = %.4g;  GB.kpv = %.4g;  GB.kiv = %.4g;', g(1),
 out{end+1} = sprintf('GB.kpz_pos = %.4g;  GB.kpw = %.4g;  GB.kiw = %.4g;', g(4), g(5), g(6));
 out{end+1} = sprintf('GB.kp_att = %.4g;  GB.kd_att = %.4g;  GB.ki_att = %.4g;', g(7), g(8), g(9));
 fprintf('\n%s\n', out{:});
-fig_dir = fullfile(fileparts(fileparts(this_dir)), 'figures', '2_control_design');   % repo figures/
+fig_dir = fullfile(fileparts(fileparts(this_dir)), 'figures', '2_control_design', 'gains');   % repo figures/
 if ~exist(fig_dir, 'dir'), mkdir(fig_dir); end
 fid = fopen(fullfile(fig_dir, 'tuned_gains_robust.txt'), 'w');  fprintf(fid, '%s\n', out{:});  fclose(fid);
 

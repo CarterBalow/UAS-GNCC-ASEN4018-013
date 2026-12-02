@@ -32,7 +32,7 @@ cfg.marker.hover_s = 10;             % s, hover above the marker
 %% Vehicle: shared definition in common/vehicle_params.m (edit it there, not here)
 addpath(fullfile(fileparts(fileparts(mfilename('fullpath'))), 'common'));
 V = vehicle_params();
-cfg.mass = V.m;                      % kg, AUW (must be a row of Weight and Power.xlsx Sheet3)
+cfg.mass = V.m;                      % kg, AUW (power sim interpolates Weight and Power.xlsx Sheet3, 1.5-3.4+ kg)
 cfg.g    = V.g;                      % m/s^2
 cfg.drone.Ix = V.Ix;                 % kg m^2
 cfg.drone.Iy = V.Iy;                 % kg m^2

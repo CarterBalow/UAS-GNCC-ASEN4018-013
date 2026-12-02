@@ -26,8 +26,7 @@
 %%   DrydenGusts.m          - MIL-F-8785C Dryden turbulence, low altitude
 %%   MissionReference.m     - mission position/velocity at time t
 %%   PlotMotorfRobust.m     - figures
-%%   mission_vel_acc.xlsx   - older mission profile (SIM.mission = 'vel_acc'); the current
-%%                            one is ../state estimation/mission_acceleration_attitude.csv
+%%   ExportMissionTruth.m   - writes the ideal run as ../state estimation/mission_acceleration_attitude.csv
 %%   PlotEskfInLoop.m       - estimation-error figures for the ESKF cases
 %%   PlotMotorf3D.m         - 3-D flight path per ESKF case (SIM.plot_3d)
 %%
@@ -99,15 +98,10 @@ EK    = cfg.eskf;    % ESKF in the loop         (cases with eskf = 'pvt' / 'rtk'
 CASES = cfg.cases;
 
 %% --- Simulation ---
-SIM.mission = 'gn';       % mission profile:
-                          %  'gn'      = straight from the G&N planner (guidance_navigation/
-                          %              mission_params + gn_build_mission), the same mission
-                          %              the G&N power sim flies (exact p, v, a; no file)
-                          %  'acc_att' = ../state estimation/mission_acceleration_attitude.csv
-                          %              (current; same file the ESKF script uses)
-                          %  'vel_acc' = mission_vel_acc.xlsx (older 139 s profile)
-SIM.stop_after_landing = true;  % acc_att: end 2 s after touchdown (the file
-                                % keeps going ~77 s on the ground)
+SIM.mission = 'gn';       % mission profile: straight from the G&N planner (guidance_navigation/
+                          % mission_params + gn_build_mission), the same mission the G&N power
+                          % sim flies (exact p, v, a; no file)
+SIM.stop_after_landing = true;  % end 2 s after the planner's touchdown
 SIM.dt    = cfg.psim.dt;      % s, fixed-step RK4 (250 Hz, like a flight controller)
 SIM.t_end = cfg.psim.t_end;   % s, Inf = whole mission; shorten for quick tests
 SIM.v_cap = cfg.ctrl.v_cap;   % m/s, velocity-command cap (mission_params)
@@ -136,6 +130,12 @@ ref0.acc_ff = SIM.acc_ff;
 %% Fly every case: SimulateMission.m (the same simulation the G&N power sim uses)
 [results, sim_info] = SimulateMission(P, ref0, M, t_mis_end, W, NS, EK, CASES, SIM);
 t = sim_info.t;
+
+% Truth file for the standalone ESKF analysis (state estimation/): the ideal case
+% (no wind, noise or estimator) of this same mission, so every analysis uses one mission.
+i_truth = find(~[CASES.wind] & ~[CASES.noise] & cellfun(@isempty, {CASES.eskf}), 1);
+if isempty(i_truth), i_truth = 1; end
+ExportMissionTruth(results(i_truth), fullfile(root_dir, 'state estimation', 'mission_acceleration_attitude.csv'));
 hover_f = P.m*P.g/4;
 
 %% Summary table
@@ -151,6 +151,12 @@ for c = 1:numel(results)
             R.along_max, R.xtrack_max, R.lag_s);
 end
 fprintf('Acceleration feedforward: %s\n', mat2str(SIM.acc_ff));
+fprintf('\nFlown envelope (requirements: speed <= 0.5 m/s per axis, altitude <= 2 m):\n');
+for c = 1:numel(results)
+    R = results(c);
+    fprintf('  %-32s max speed %.3f m/s | max |vN|,|vE|,|vD| %.3f %.3f %.3f m/s | max altitude %.3f m\n', ...
+            R.name, R.speed_max, R.vaxis_max, R.alt_max);
+end
 
 %% ESKF summary (cases with an estimator in the loop; t >= 5 s)
 for c = 1:numel(results)
@@ -172,11 +178,11 @@ fig_dir = fullfile(fileparts(fileparts(root_dir)), 'figures', '4_mission_simulat
 if ~exist(fig_dir, 'dir'), mkdir(fig_dir); end
 PlotMotorfRobust(results, SIM.plot_case, P, M, fig_dir, SIM.save_png);
 if SIM.plot_3d
-    PlotMotorf3D(results, fig_dir, SIM.save_png);
+    PlotMotorf3D(results, fullfile(fig_dir, 'flight_paths'), SIM.save_png);
 end
 for c = 1:numel(results)
     if ~isempty(results(c).eskf)
-        PlotEskfInLoop(results(c), fig_dir, SIM.save_png);
+        PlotEskfInLoop(results(c), fullfile(fig_dir, 'eskf_in_loop'), SIM.save_png);
     end
 end
 

@@ -5,7 +5,7 @@ function results = power_sim(cfg)
 %   used by D&C's main_motorf_robust): D&C ClosedLoopController -> mixer -> motor lag ->
 %   RobustQuadrotorEOM with wind/gust drag, RK4 at cfg.psim.dt, one run per cfg.cases
 %   (truth, colored noise, or the ESKF estimate). This function adds the power model:
-%   P = P_hover*(f/f_hover)^n per motor, fit to the cfg.mass row of Weight and Power.xlsx.
+%   P = P_hover*(f/f_hover)^n per motor, fit to Weight and Power.xlsx at cfg.mass (interpolated between rows).
 %   Figures and a CSV go to the repo's figures/5_power_battery/.
     this_dir = fileparts(mfilename('fullpath'));
     addpath(fullfile(fileparts(this_dir), 'gn'), fileparts(this_dir));
@@ -57,10 +57,17 @@ function results = power_sim(cfg)
     PW.AUW_kg = cfg.mass;
     sheet = readcell(PW.xlsx, 'Sheet', 'Sheet3');
     tab = cell2mat(sheet(6:end, 1:6));
-    row = tab(abs(tab(:, 1) - PW.AUW_kg) < 1e-6, :);
+    tab = tab(all(isfinite(tab), 2), :);
 
-    if isempty(row)
-        error('power_sim:AUW', 'cfg.mass = %g kg is not a row of %s (Sheet3)', PW.AUW_kg, PW.xlsx);
+    % Linear interpolation between the sheet's AUW rows (exact when cfg.mass is a row)
+    if PW.AUW_kg < min(tab(:, 1)) || PW.AUW_kg > max(tab(:, 1))
+        error('power_sim:AUW', 'cfg.mass = %g kg is outside %s Sheet3 (%g to %g kg)', ...
+              PW.AUW_kg, PW.xlsx, min(tab(:, 1)), max(tab(:, 1)));
+    end
+
+    row = interp1(tab(:, 1), tab, PW.AUW_kg, 'linear');
+    if ~any(abs(tab(:, 1) - PW.AUW_kg) < 1e-6)
+        fprintf('Power sheet: AUW %.3f kg interpolated between rows\n', PW.AUW_kg);
     end
 
     PW.f_hover_N = row(2)*9.80665e-3;

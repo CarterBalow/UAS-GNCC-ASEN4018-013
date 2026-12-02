@@ -23,7 +23,7 @@ function [results, info] = SimulateMission(P, ref0, M, t_mis_end, W, NS, EK, CAS
 %   SIM      - dt (s), t_end (s, Inf = whole mission)
 %
 % Outputs:
-%   results(c) - time histories (t, X 27 cols, Fa, Fcmd, Pref, Vref, Gc, wind, est_err,
+%   results(c) - time histories (t, X 27 cols, Fa, Fcmd, Pref, Vref, Gc, wind, accN, est_err,
 %                sens, eskf) and metrics (f_peak, herr_max, zerr_max, xtrack_max, ...)
 %   info       - t, Dryden gust info (ginfo)
 
@@ -74,6 +74,7 @@ for c = 1:numel(CASES)
     Fa = zeros(Nt, 4);  Fcmd = zeros(Nt, 4);
     Pref = zeros(Nt, 3);  Vref = zeros(Nt, 3);  Gc_h = zeros(Nt, 3);
     est_err = zeros(Nt, 12);                    % what the controller sees minus truth
+    accN = zeros(Nt, 3);                        % true inertial (NED) acceleration
 
     use_eskf = ~isempty(C.eskf);
     if use_eskf
@@ -149,6 +150,7 @@ for c = 1:numel(CASES)
         end
         X(k,:) = x.';
         est_err(k,:) = nk.';
+        accN(k,:) = (eskf16_euler2dcm(x(4:6))*(k1(7:9) + cross(x(10:12), x(7:9)))).';   % a^N = Q_NB (vdot^B + w x v^B)
         Fa(k,:) = info_k.f_act.';  Fcmd(k,:) = info_k.f_cmd.';
         Pref(k,:) = info_k.p_ref.';  Vref(k,:) = info_k.v_ref.';  Gc_h(k,:) = info_k.Gc.';
         if k == Nt, break; end
@@ -168,6 +170,7 @@ for c = 1:numel(CASES)
     R.name   = C.name;
     R.t = t;  R.X = X;  R.Fa = Fa;  R.Fcmd = Fcmd;  R.Pref = Pref;  R.Vref = Vref;  R.Gc = Gc_h;
     R.wind = wind;
+    R.accN = accN;
     R.est_err = est_err;
     R.eskf = [];
     R.sens = [];
@@ -202,6 +205,11 @@ for c = 1:numel(CASES)
     R.herr_max   = max(sqrt(sum(perr(:,1:2).^2, 2)));
     R.herr_rms   = sqrt(mean(sum(perr(:,1:2).^2, 2)));
     R.zerr_max   = max(abs(perr(:,3)));
+    vN_true = zeros(Nt, 3);                     % flown NED velocity
+    for k = 1:Nt, vN_true(k,:) = (eskf16_euler2dcm(X(k,4:6).')*X(k,7:9).').'; end
+    R.speed_max  = max(sqrt(sum(vN_true.^2, 2)));   % m/s, peak flown speed
+    R.vaxis_max  = max(abs(vN_true), [], 1);        % m/s, peak |v_N|, |v_E|, |v_D|
+    R.alt_max    = max(-X(:,3));                    % m, peak altitude (NED z down)
     R.rpm_peak   = NaN;
     if isfield(P, 'kT'), R.rpm_peak = sqrt(R.f_peak/P.kT)*60/(2*pi); end
     % Along-track error (behind/ahead of the mission point, + = ahead) and

@@ -1,0 +1,680 @@
+\mbox{MO-1} &
+The multi-agent network shall comprise one UAS and one rover working autonomously/semi-autonomously and cooperatively, search an area of interest, determine the coordinates of a location of interest, and deliver/retrieve a payload at the location of interest, which is specified by an ArUco marker. &
+\mbox{N/A} & Demonstration \\
+
+\end{longtable}
+\end{small}
+
+\begin{small}
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{
+    >{\centering\arraybackslash}p{2.7cm}
+    >{\RaggedRight\arraybackslash}p{6.2cm}
+    >{\centering\arraybackslash}p{2.5cm}
+    >{\centering\arraybackslash}p{2.0cm}
+}
+
+% VSYS Level 1 Requirement Table
+\caption{UAS Level 1 VSYS Requirements}
+\label{tab:uas_level1_vsys_requirements} \\
+
+\toprule
+\textbf{Reference Number (ID)} &
+\textbf{Description} &
+\textbf{Parent Requirement} &
+\textbf{Verification Method} \\
+\midrule
+\endfirsthead
+
+\toprule
+\textbf{Reference Number (ID)} &
+\textbf{Description} &
+\textbf{Parent Requirement} &
+\textbf{Verification Method} \\
+\midrule
+\endhead
+
+\bottomrule
+\endfoot
+
+\mbox{UAS-1} &
+The UAS multirotor platform shall contain communication equipment to transmit data to the ground station. &
+\mbox{MO-1} & Inspection \\
+
+\mbox{UAS-2} &
+The UAS shall provide power to the UAS GNCC, Propulsion, and Avionics Components. &
+\mbox{MO-1} & Demonstration \\
+
+\mbox{UAS-3} &
+The UAS shall provide mounting fixtures for the GNCC, Propulsion, and Power Subsystems. &
+\mbox{MO-1} & Inspection \\
+
+\mbox{UAS-5} &
+Structural testing shall be completed for the UAS system. &
+\mbox{MO-1} & Test \\
+
+\mbox{UAS-6} &
+The UAS shall have a volumetric footprint of at most 50 cm $\times$ 50 cm $\times$ 30 cm. &
+\mbox{MO-1} & Analysis \\
+
+\mbox{UAS-7} &
+The UAS shall have an endurance of at least 15 minutes. &
+\mbox{MO-1} & Demonstration \\
+
+\mbox{UAS-8} &
+The UAS shall be able to function in temperatures ranging from 15$^\circ$C to 25$^\circ$C. &
+\mbox{MO-1} & Demonstration \\
+
+\mbox{UAS-9} &
+The UAS shall weigh no more than 12.5 lb (5.6 kg). &
+\mbox{MO-1} & Analysis \\
+
+\mbox{UAS-14} &
+The UAS shall maneuver at an altitude no greater than 2 m. &
+\mbox{MO-1} & Demonstration \\
+
+\mbox{UAS-15} &
+The UAS shall maneuver at a speed no greater than 0.5 m/s. &
+\mbox{MO-1} & Demonstration \\
+
+\end{longtable}
+\end{small}
+
+
+\begin{small}
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{
+    >{\centering\arraybackslash}p{2.7cm}
+    >{\RaggedRight\arraybackslash}p{6.2cm}
+    >{\centering\arraybackslash}p{2.5cm}
+    >{\centering\arraybackslash}p{2.0cm}
+}
+% GNCC Level 1 Requirement Table
+\caption{UAS Level 1 GNCC Requirements}
+\label{tab:uas_level1_gncc_requirements} \\
+
+\toprule
+\textbf{Reference Number (ID)} &
+\textbf{Description} &
+\textbf{Parent Requirement} &
+\textbf{Verification Method} \\
+\midrule
+\endfirsthead
+
+\toprule
+\textbf{Reference Number (ID)} &
+\textbf{Description} &
+\textbf{Parent Requirement} &
+\textbf{Verification Method} \\
+\midrule
+\endhead
+
+\bottomrule
+\endfoot
+
+\mbox{UAS-4} &
+The UAS shall provide the onboard computing required for aircraft controls, sensing, and navigation. &
+\mbox{MO-1} & Demonstration \\
+
+\mbox{UAS-10} &
+The UAS shall detect an ArUco marker to within a 30 cm radius of accuracy. &
+\mbox{MO-1} & Demonstration \\
+
+\mbox{UAS-11} &
+The UAS shall have autonomous maneuverability capabilities. &
+\mbox{MO-1} & Demonstration \\
+
+\mbox{UAS-12} &
+The UAS shall have autonomous navigation capabilities. &
+\mbox{MO-1} & Demonstration \\
+
+\mbox{UAS-13} &
+The UAS shall have an autonomous search procedure for the area of interest. &
+\mbox{MO-1} & Demonstration \\
+
+\mbox{UAS-16} &
+The UAS shall remain in the line of sight of the operator during operation. &
+\mbox{MO-1} & Demonstration \\
+
+\mbox{UAS-17} &
+The UAS shall have a manual override control during flight. &
+\mbox{MO-1} & Demonstration \\
+
+\end{longtable}
+\end{small}
+%Airframe Requirement Table.
+\begin{small}
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{
+    >{\centering\arraybackslash}p{2.7cm}
+    >{\RaggedRight\arraybackslash}p{6.2cm}
+    >{\centering\arraybackslash}p{2.5cm}
+    >{\centering\arraybackslash}p{2.0cm}
+}
+
+\caption{UAS Level 2 Airframe and Aerodynamics Requirements}
+\label{tab:uas_airframe_requirements} \\
+
+\toprule
+\textbf{Reference Number (ID)} &
+\textbf{Description} &
+\textbf{Parent Requirement} &
+\textbf{Verification Method} \\
+\midrule
+\endfirsthead
+
+\toprule
+\textbf{Reference Number (ID)} &
+\textbf{Description} &
+\textbf{Parent Requirement} &
+\textbf{Verification Method} \\
+\midrule
+\endhead
+
+\bottomrule
+\endfoot
+
+\mbox{UAS-VSYS-1} &
+The UAS shall be structurally tested to support the mission flight hardware without failure. &
+\mbox{UAS-5} & Analysis \\
+
+\mbox{UAS-VSYS-1.2} &
+The UAS shall sustain shear loads of 20 N/arm for a duration of 15 minutes. &
+\mbox{UAS-VSYS-1} & Analysis \\
+
+\mbox{UAS-VSYS-1.4} &
+The UAS shall have a minimum bending stress factor of safety greater than or equal to 2. &
+\mbox{UAS-5} & Analysis \\
+
+\mbox{UAS-VSYS-2} &
+The UAS shall have a planform area of less than 0.5 m $\times$ 0.5 m to contain all flight hardware. &
+\mbox{UAS-6} & Inspection \\
+
+\mbox{UAS-VSYS-2.1} &
+The UAS shall provide mounting provisions for the flight computer. &
+\mbox{UAS-VSYS-2} & Inspection \\
+
+\mbox{UAS-VSYS-2.2} &
+The UAS shall provide mounting provisions for wire provisions. &
+\mbox{UAS-VSYS-2} & Inspection \\
+
+\mbox{UAS-VSYS-2.3} &
+The UAS shall provide mounting provisions for sensors. &
+\mbox{UAS-VSYS-2} & Inspection \\
+
+\mbox{UAS-VSYS-2.4} &
+The UAS shall provide mounting provisions for communication equipment. &
+\mbox{UAS-VSYS-2} & Inspection \\
+
+\mbox{UAS-VSYS-3} &
+The UAS shall provide a keep-out zone area of 15 cm $\times$ 15 cm for all flight hardware. &
+\mbox{UAS-3} & Analysis \\
+
+\mbox{UAS-VSYS-3.1} &
+The UAS avionics keep-out zone shall be 15 cm $\times$ 15 cm $\times$ 5 cm. &
+\mbox{UAS-VSYS-3} & Analysis \\
+
+\mbox{UAS-VSYS-5} &
+The UAS shall have a maximum volumetric footprint of 50 cm length $\times$ 50 cm width $\times$ 30 cm height. &
+\mbox{UAS-6} & Analysis \\
+
+\mbox{UAS-VSYS-6} &
+The UAS shall weigh no more than 12.5 lb (5.6 kg). &
+\mbox{UAS-9} & Analysis \\
+
+\mbox{UAS-VSYS-7} &
+The UAS structure shall be able to function in temperatures ranging from 15$^\circ$C to 25$^\circ$C. &
+\mbox{UAS-7} & Analysis \\
+
+\mbox{UAS-VSYS-19} &
+The UAS shall have removable batteries. &
+\mbox{UAS-2} & Demonstration \\
+
+\mbox{UAS-VSYS-21} &
+The UAS structure shall provide installation points for the power system. &
+\mbox{UAS-2} & Inspection \\
+
+\mbox{UAS-VSYS-23} &
+The UAS shall weigh less than 55 lb at takeoff in accordance with FAA Part 107. &
+\mbox{UAS-16} & Analysis \\
+
+\mbox{UAS-VSYS-24} &
+The UAS primary structure shall not exhibit plastic deformation as specified by the material's Young's modulus and yield stress. &
+\mbox{UAS-5} & Analysis \\
+
+\end{longtable}
+\end{small}
+
+
+\begin{small}
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{
+    >{\centering\arraybackslash}p{2.7cm}
+    >{\RaggedRight\arraybackslash}p{6.2cm}
+    >{\centering\arraybackslash}p{2.5cm}
+    >{\centering\arraybackslash}p{2.0cm}
+}
+
+%Power System Requirment Table
+\caption{UAS Level 2 Power System Requirements}
+\label{tab:uas_power_requirements} \\
+
+\toprule
+\textbf{Reference Number (ID)} &
+\textbf{Description} &
+\textbf{Parent Requirement} &
+\textbf{Verification Method} \\
+\midrule
+\endfirsthead
+
+\toprule
+\textbf{Reference Number (ID)} &
+\textbf{Description} &
+\textbf{Parent Requirement} &
+\textbf{Verification Method} \\
+\midrule
+\endhead
+
+\bottomrule
+\endfoot
+
+\mbox{UAS-VSYS-9} &
+The UAS power system shall provide power to flight components for a minimum of 15 minutes. &
+\mbox{UAS-2} & Analysis \\
+
+\mbox{UAS-VSYS-9.1} &
+The UAS power system shall provide a minimum of 928 Watts to the Propulsion System for 15 minutes. &
+\mbox{UAS-VSYS-9} & Analysis \\
+
+\mbox{UAS-VSYS-9.2} &
+The UAS power system shall provide a minimum of 27.5 Watts to the Avionics for 15 minutes. &
+\mbox{UAS-VSYS-9} & Analysis \\
+
+\mbox{UAS-VSYS-9.5} &
+The UAS power system shall provide a minimum voltage of 22.2 Volts to the propulsion system for 15 minutes. &
+\mbox{UAS-VSYS-9} & Analysis \\
+
+\mbox{UAS-VSYS-9.6} &
+The UAS power system shall provide a voltage of 5 volts to the Avionics system for 15 minutes. &
+\mbox{UAS-VSYS-9} & Analysis \\
+
+\mbox{UAS-VSYS-13} &
+The UAS power system shall provide stable power to the propulsion system (to accommodate steady level flight). &
+\mbox{UAS-2} & Test \\
+
+\mbox{UAS-VSYS-16} &
+The UAS Power System shall be fitted with wire harnessing. &
+\mbox{UAS-3} & Inspection \\
+
+\mbox{UAS-VSYS-16.1} &
+The Power System wire management shall be accessible for maintenance and repairs. &
+\mbox{UAS-VSYS-16} & Demonstration \\
+
+\mbox{UAS-VSYS-17} &
+The Power System shall not exceed the maximum operating temperature dictated by manufacturer specifications. &
+\mbox{UAS-7} & Test \\
+
+\mbox{UAS-VSYS-18} &
+The UAS shall have removable batteries. &
+\mbox{UAS-2} & Demonstration \\
+
+\mbox{UAS-VSYS-25} &
+The UAS power system shall retain functionality in environmental temperatures ranging from 15$^\circ$C to 25$^\circ$C. &
+\mbox{UAS-8} & Demonstration \\
+
+\end{longtable}
+\end{small}
+
+
+\begin{small}
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{
+    >{\centering\arraybackslash}p{2.7cm}
+    >{\RaggedRight\arraybackslash}p{6.2cm}
+    >{\centering\arraybackslash}p{2.5cm}
+    >{\centering\arraybackslash}p{2.0cm}
+}
+
+% Propulsion Requirement Table
+\caption{UAS Level 2 Propulsion Requirements}
+\label{tab:uas_propulsion_requirements} \\
+
+\toprule
+\textbf{Reference Number (ID)} &
+\textbf{Description} &
+\textbf{Parent Requirement} &
+\textbf{Verification Method} \\
+\midrule
+\endfirsthead
+
+\toprule
+\textbf{Reference Number (ID)} &
+\textbf{Description} &
+\textbf{Parent Requirement} &
+\textbf{Verification Method} \\
+\midrule
+\endhead
+
+\bottomrule
+\endfoot
+
+\mbox{UAS-VSYS-8} &
+The UAS propulsion system shall have an endurance of at least 15 minutes. &
+\mbox{UAS-7} & Analysis \\
+
+\mbox{UAS-VSYS-10} &
+The propulsion system shall provide a minimum thrust-to-weight ratio of 1.5 at the maximum takeoff weight of 7 lbs. &
+\mbox{UAS-6 and UAS-11} & Test \\
+
+\mbox{UAS-VSYS-11} &
+The combined propulsion power draw in a continuous hover state shall have a flight endurance of 15 minutes. &
+\mbox{UAS-6} & Test \\
+
+\mbox{UAS-VSYS-12} &
+The Electronic Speed Controllers (ESCs) and motors shall operate continuously without exceeding manufacturer-specified maximum current limits. &
+\mbox{UAS-6} & Test \\
+
+\mbox{UAS-VSYS-14} &
+The UAS propulsion system shall maintain steady level flight at an altitude of 2 m above the ground. &
+\mbox{UAS-11} & Demonstration \\
+
+\mbox{UAS-VSYS-15} &
+The UAS system shall not exceed a speed of 0.5 m/s in all 3 degrees of freedom. &
+\mbox{UAS-12} & Demonstration \\
+
+\mbox{UAS-VSYS-20} &
+The UAS propulsion system shall be contained within a volume of 50 cm length $\times$ 50 cm width $\times$ 30 cm height. &
+\mbox{UAS-5} & Analysis \\
+
+\mbox{UAS-VSYS-22} &
+The ESCs and motors shall maintain operating temperatures below the maximum airframe material temperature in ambient environmental temperatures ranging from 15$^\circ$C to 25$^\circ$C. &
+\mbox{UAS-8} & Demonstration \\
+
+\end{longtable}
+\end{small}
+
+
+\begin{small}
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{
+    >{\centering\arraybackslash}p{2.7cm}
+    >{\RaggedRight\arraybackslash}p{6.2cm}
+    >{\centering\arraybackslash}p{2.5cm}
+    >{\centering\arraybackslash}p{2.0cm}
+}
+
+% Avionics Requirement Table
+\caption{UAS Level 2 Avionics Requirements}
+\label{tab:uas_avionics_requirements} \\
+
+\toprule
+\textbf{Reference Number (ID)} &
+\textbf{Description} &
+\textbf{Parent Requirement} &
+\textbf{Verification Method} \\
+\midrule
+\endfirsthead
+
+\toprule
+\textbf{Reference Number (ID)} &
+\textbf{Description} &
+\textbf{Parent Requirement} &
+\textbf{Verification Method} \\
+\midrule
+\endhead
+
+\bottomrule
+\endfoot
+
+\mbox{UAS-GNCC-1} &
+The UAS shall communicate with the ground station using Wi-Fi. &
+\mbox{UAS-1} & Demonstration \\
+
+\mbox{UAS-GNCC-1.1} &
+The UAS communications system shall operate with a minimum bandwidth of 80 Mbps. &
+\mbox{UAS-GNCC-1} & Test \\
+
+\mbox{UAS-GNCC-1.2} &
+The UAS communications system shall function up to a minimum range of 65 m from the ground station. &
+\mbox{UAS-GNCC-1} & Test \\
+
+\mbox{UAS-GNCC-1.3} &
+The UAS communications system shall operate with a maximum latency of 200 ms. &
+\mbox{UAS-GNCC-1} & Demonstration \\
+
+\mbox{UAS-GNCC-1.4} &
+The UAS shall detect communications loss within 1 s. &
+\mbox{UAS-GNCC-1} & Test \\
+
+
+\mbox{UAS-GNCC-2} &
+The UAS shall transmit all of the data types listed in the UAS-GNCC-2 sub-requirements. &
+\mbox{UAS-1} & Demonstration \\
+
+\mbox{UAS-GNCC-2.1} &
+The UAS shall transmit payload location data to the ground station. &
+\mbox{UAS-GNCC-2} & Test \\
+
+\mbox{UAS-GNCC-2.2} &
+The UAS shall transmit flight path data to the ground station. &
+\mbox{UAS-GNCC-2} & Test \\
+
+\mbox{UAS-GNCC-3} &
+The UAS shall measure altitude with an accuracy of $\pm 5$ cm. &
+\mbox{UAS-12} & Test \\
+
+\mbox{UAS-GNCC-4} &
+The UAS shall determine its GPS position with an accuracy of $\pm 10$ cm. &
+\mbox{UAS-12} & Test \\
+
+\mbox{UAS-GNCC-5} &
+The UAS shall measure 3 degrees of freedom of linear acceleration with an accuracy of $\pm 0.05$ m/s$^2$. &
+\mbox{UAS-11} & Analysis \\
+
+\mbox{UAS-GNCC-6} &
+The UAS shall measure 3 degrees of freedom of angular velocity with an accuracy of $\pm 0.01$ rad/s. &
+\mbox{UAS-11} & Analysis \\
+
+\mbox{UAS-GNCC-7} &
+The UAS shall gather image data within the area of interest with a spatial resolution no less than 10 by 10 pixels per ArUco unit. &
+\mbox{UAS-10} & Demonstration \\
+
+\mbox{UAS-GNCC-11} &
+The UAS shall have a manual override procedure that takes precedence over all autonomous procedures. &
+\mbox{UAS-17} & Demonstration \\
+
+\mbox{UAS-GNCC-11.1} &
+The manual override procedure shall return the UAS to a safe state and transfer control in no more than 4 s. &
+\mbox{UAS-GNCC-11} & Test \\
+
+\end{longtable}
+\end{small}
+
+
+\begin{small}
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{
+    >{\centering\arraybackslash}p{2.7cm}
+    >{\RaggedRight\arraybackslash}p{6.2cm}
+    >{\centering\arraybackslash}p{2.5cm}
+    >{\centering\arraybackslash}p{2.0cm}
+}
+
+% Dynamics and Control Requirement Table
+\caption{UAS Level 2 Dynamics and Control Requirements}
+\label{tab:uas_dynamics_control_requirements} \\
+
+\toprule
+\textbf{Reference Number (ID)} &
+\textbf{Description} &
+\textbf{Parent Requirement} &
+\textbf{Verification Method} \\
+\midrule
+\endfirsthead
+
+\toprule
+\textbf{Reference Number (ID)} &
+\textbf{Description} &
+\textbf{Parent Requirement} &
+\textbf{Verification Method} \\
+\midrule
+\endhead
+
+\bottomrule
+\endfoot
+
+\mbox{UAS-GNCC-8} &
+The UAS shall operate using a closed-loop feedback control system. &
+\mbox{UAS-11} & Demonstration \\
+
+\mbox{UAS-GNCC-9} &
+The UAS shall remain within the set feedback response parameters including rise time, steady-state error, settling time, and overshoot. &
+\mbox{UAS-11} & Demonstration \\
+
+\mbox{UAS-GNCC-9.1} &
+The pitch response shall have a rise time of no greater than 1 s. &
+\mbox{UAS-GNCC-9} & Test \\
+
+\mbox{UAS-GNCC-9.2} &
+The roll response shall have a rise time of no greater than 1 s. &
+\mbox{UAS-GNCC-9} & Test \\
+
+\mbox{UAS-GNCC-9.3} &
+The yaw response shall have a rise time of no greater than 1 s. &
+\mbox{UAS-GNCC-9} & Test \\
+
+\mbox{UAS-GNCC-9.4} &
+The pitch response shall have a steady-state error of no more than $\pm 15\%$. &
+\mbox{UAS-GNCC-9} & Test \\
+
+\mbox{UAS-GNCC-9.5} &
+The roll response shall have a steady-state error of no more than $\pm 15\%$. &
+\mbox{UAS-GNCC-9} & Test \\
+
+\mbox{UAS-GNCC-9.6} &
+The yaw response shall have a steady-state error of no more than $\pm 10\%$. &
+\mbox{UAS-GNCC-9} & Test \\
+
+\mbox{UAS-GNCC-9.7} &
+The pitch response shall have a settling time no longer than 4 s to reach and remain within the steady-state error allowance. &
+\mbox{UAS-GNCC-9} & Test \\
+
+\mbox{UAS-GNCC-9.8} &
+The roll response shall have a settling time no longer than 4 s to reach and remain within the steady-state error allowance. &
+\mbox{UAS-GNCC-9} & Test \\
+
+\mbox{UAS-GNCC-9.9} &
+The yaw response shall have a settling time no longer than 4 s to reach and remain within the steady-state error allowance. &
+\mbox{UAS-GNCC-9} & Test \\
+
+\mbox{UAS-GNCC-9.10} &
+The pitch response shall have an overshoot no greater than 10\% of the desired response. &
+\mbox{UAS-GNCC-9} & Test \\
+
+\mbox{UAS-GNCC-9.11} &
+The roll response shall have an overshoot no greater than 10\% of the desired response. &
+\mbox{UAS-GNCC-9} & Test \\
+
+\mbox{UAS-GNCC-9.12} &
+The yaw response shall have an overshoot no greater than 10\% of the desired response. &
+\mbox{UAS-GNCC-9} & Test \\
+
+\mbox{UAS-GNCC-10} &
+All flight paths shall be executed with accuracy resulting in a final location accuracy upwards of $\pm 50$ cm. &
+\mbox{UAS-11} & Analysis \\
+
+\mbox{UAS-GNCC-10.1} &
+All straight, linear flight paths shall be executed with an accuracy of $\pm 10$ cm in 3 degrees of freedom. &
+\mbox{UAS-GNCC-10} & Analysis \\
+
+\mbox{UAS-GNCC-10.2} &
+All curved flight paths shall be executed with an accuracy of $\pm 50$ cm in 3 degrees of freedom. &
+\mbox{UAS-GNCC-10} & Analysis \\
+
+\end{longtable}
+\end{small}
+
+\begin{small}
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{
+    >{\centering\arraybackslash}p{2.7cm}
+    >{\RaggedRight\arraybackslash}p{6.2cm}
+    >{\centering\arraybackslash}p{2.5cm}
+    >{\centering\arraybackslash}p{2.0cm}
+}
+
+% Guidance and Navigation Requirement Table
+\caption{UAS Level 2 Guidance and Navigation Requirements}
+\label{tab:uas_guidance_navigation_requirements} \\
+
+\toprule
+\textbf{Reference Number (ID)} &
+\textbf{Description} &
+\textbf{Parent Requirement} &
+\textbf{Verification Method} \\
+\midrule
+\endfirsthead
+
+\toprule
+\textbf{Reference Number (ID)} &
+\textbf{Description} &
+\textbf{Parent Requirement} &
+\textbf{Verification Method} \\
+\midrule
+\endhead
+
+\bottomrule
+\endfoot
+
+\mbox{UAS-GNCC-12} &
+The UAS shall compute geometric flight paths. &
+\mbox{UAS-12} & Demonstration \\
+
+\mbox{UAS-GNCC-12.1} &
+The UAS shall compute a flight path between the takeoff area and area of interest. &
+\mbox{UAS-GNCC-12} & Demonstration \\
+
+\mbox{UAS-GNCC-12.2} &
+The UAS shall compute a flight path between the location of interest and the takeoff area. &
+\mbox{UAS-GNCC-12} & Demonstration \\
+
+\mbox{UAS-GNCC-12.3} &
+The UAS shall compute a search flight path within the area of interest. &
+\mbox{UAS-GNCC-12} & Demonstration \\
+
+\mbox{UAS-GNCC-12.4} &
+All flight paths shall be computed within 3 s. &
+\mbox{UAS-GNCC-12} & Demonstration \\
+
+
+
+\mbox{UAS-GNCC-12.5} &
+All flight paths shall be stored in a numeric array and CSV format. &
+\mbox{UAS-GNCC-12} & Demonstration \\
+
+\mbox{UAS-GNCC-13} &
+The UAS shall compute and execute a search procedure to locate an ArUco marker at a location of interest within the area of interest. &
+\mbox{UAS-13} & Demonstration \\
+
+\mbox{UAS-GNCC-13.1} &
+The UAS shall follow a boustrophedon search pattern within the area of interest. &
+\mbox{UAS-GNCC-13} & Demonstration \\
+
+\mbox{UAS-GNCC-13.2} &
+The UAS shall spend no more than 3 mins searching the area of interest or the search procedure shall terminate (1.5x factor of safety). &
+\mbox{UAS-GNCC-13} & Demonstration \\
+
+\mbox{UAS-GNCC-13.3} &
+The search procedure shall terminate when the ArUco marker is located. &
+\mbox{UAS-GNCC-13} & Demonstration \\
+
+\mbox{UAS-GNCC-14} &
+The UAS shall determine 3 degrees of freedom of linear velocity with an error no more than $\pm 0.05$ m/s. &
+\mbox{UAS-12} & Test \\
+
+\mbox{UAS-GNCC-15} &
+The UAS shall determine 3 degrees of attitude with an error no greater than $\pm 0.15$ rad. &
+\mbox{UAS-12} & Test \\
+
+\end{longtable}
+\end{small}

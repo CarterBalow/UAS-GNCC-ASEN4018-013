@@ -5,7 +5,7 @@ function V = vehicle_params()
 %     guidance_navigation/mission_params.m                (G&N planner + power sim)
 %     dynamics_control/quadrotor_gnc_2/run_all_designs.m  (D&C designs, tuning, Monte Carlo)
 %     dynamics_control/quadrotor_gnc_2/motorf_robust/     (D&C robust mission sim)
-%     dynamics_control/motor_mixing/DesignsForMatrix.m    (motor mixing)
+%     historical/motor_mixing/DesignsForMatrix.m          (earlier motor-mixing script)
 %     integrated_model/Most-Current-Sim-Build/gnc_init_dcintegration.m  (Simulink)
 %
 %   STATUS (2026-12-02): G&N's values, used for now. Mass and inertia still need to
@@ -14,7 +14,7 @@ function V = vehicle_params()
 
     %% Mass
     V.g = 9.81;                 % m/s^2
-    V.m = 3.2;                  % kg, all-up weight (must be a row of Weight and Power.xlsx Sheet3)
+    V.m = 3.2;                  % kg, all-up weight (any value within Weight and Power.xlsx Sheet3; interpolated)
 
     %% Inertia (TO CONFIRM: these are from the earlier, lighter vehicle)
     V.Ix = 0.0045813;           % kg m^2

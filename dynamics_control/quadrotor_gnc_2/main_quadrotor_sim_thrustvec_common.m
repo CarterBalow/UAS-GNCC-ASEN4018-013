@@ -149,7 +149,7 @@ else
 end
 
 %% Plots (each saved as a PNG into figures/)
-fig_dir = fullfile(fileparts(fileparts(this_dir)), 'figures', '2_control_design');   % repo figures/
+fig_dir = fullfile(fileparts(fileparts(this_dir)), 'figures', '2_control_design', 'thrustvec_common');   % repo figures/
 
 if show.all_states
     PlotAllStates(t, state, 'Nonlinear Closed-Loop Quadrotor - Thrust Vec (Common)');

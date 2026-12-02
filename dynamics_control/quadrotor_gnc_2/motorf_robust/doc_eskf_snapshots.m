@@ -53,7 +53,7 @@ chi = deg2rad(W.to_deg);
 wind = W.speed*[cos(chi), sin(chi), 0] + gust;
 
 %% ---- Snapshot times (s): ground/arm, climb, transit, search turn, return, descent, landed ----
-snap_t = [0.004, 5.0, 16.0, 44.0, 95.0, 118.0, M.t_touch + 1.0];
+snap_t = [0.004, 5.0, 16.0, 0.4*M.t_touch, 0.65*M.t_touch, 0.85*M.t_touch, M.t_touch + 1.0];   % spread over the mission
 snap_k = round(snap_t/SIM.dt) + 1;
 % move each snapshot onto a GPS step (k-1 multiple of gps_every), except the first
 gps_every  = round(EK.gps_dt/SIM.dt);  baro_every = round(EK.baro_dt/SIM.dt);

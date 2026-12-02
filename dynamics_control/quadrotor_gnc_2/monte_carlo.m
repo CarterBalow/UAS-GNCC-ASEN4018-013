@@ -134,7 +134,7 @@ fprintf('\n=========== MONTE CARLO: %d cases | pass = settled, pos OS <= %.0f%% 
         MC.N, 100*MC.max_overshoot, 100*MC.max_overshoot_m, 100*MC.max_overshoot);
 fprintf('%s\n', summary{:});
 
-fig_dir = fullfile(fileparts(fileparts(this_dir)), 'figures', '2_control_design');   % repo figures/
+fig_dir = fullfile(fileparts(fileparts(this_dir)), 'figures', '2_control_design', 'monte_carlo');   % repo figures/
 if ~exist(fig_dir, 'dir'), mkdir(fig_dir); end
 fid = fopen(fullfile(fig_dir, 'monte_carlo_runs.csv'), 'w');
 fprintf(fid, 'gain_set,design,run,x_ref,y_ref,z_ref,pos_OS_pct,speed_over_cap_pct,pos_OS_m,t_settle_s,max_speed_mps,max_tilt_deg,pass\n');

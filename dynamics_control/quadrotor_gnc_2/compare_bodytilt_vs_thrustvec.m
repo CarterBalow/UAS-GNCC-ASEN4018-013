@@ -95,7 +95,7 @@ catch
     % sgtitle unavailable (e.g. Octave) -- subplot titles are enough
 end
 
-fig_dir = fullfile(fileparts(fileparts(this_dir)), 'figures', '2_control_design');   % repo figures/
+fig_dir = fullfile(fileparts(fileparts(this_dir)), 'figures', '2_control_design', 'comparison');   % repo figures/
 SaveCurrentFigure(fig_dir, 'compare_velocity_error_pitch.png');
 
 fprintf('Body tilt:            final x=%.3f  max|u_err|=%.4f  max|theta|=%.2f deg\n', ...
