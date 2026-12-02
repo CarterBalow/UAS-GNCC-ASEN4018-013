@@ -1,0 +1,2 @@
+run_all              bodytilt  | pass  92% | pos OS mean  16.1% p95  23.1% max 589.1% (0.081 m) | over cap max   9.2% | ts mean  5.44 p95  5.73 max 17.65 s | unsettled 0 | max speed 0.766 m/s (OVER LIMIT) | max tilt  6.7 deg
+run_all              thrustvec | pass  73% | pos OS mean  39.0% p95  94.4% max 2114.9% (0.066 m) | over cap max  23.8% | ts mean  4.30 p95  6.44 max  9.02 s | unsettled 3 | max speed 0.851 m/s (OVER LIMIT) | max tilt  7.1 deg
