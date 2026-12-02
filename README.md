@@ -10,6 +10,7 @@ dynamics_control/      D&C: vehicle dynamics, controllers, motor mixing, state e
 integrated_model/      Simulink: G&N and D&C combined in one closed-loop model  (Andrei)
 common/                shared by every part: the vehicle definition and the ESKF
 figures/               every figure the scripts produce, in report order (see figures/README.md)
+generate_all_figures.m re-runs every figure script into figures/ (generate_all_figures('quick') skips the slow ones)
 docs/                  RFP, lecture slides, RFP summary
 ```
 

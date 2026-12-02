@@ -2,6 +2,8 @@
 
 Every figure the project's scripts produce, in report order. Each script saves into its folder here, so re-running it updates these files. Metric tables (`.csv`) and gain files (`.txt`) are saved next to the figures they belong to.
 
+**To regenerate everything:** run `generate_all_figures` from the repo root in MATLAB (about 3.5 minutes; `generate_all_figures('quick')` skips the Monte Carlo and long-flight runs). It runs every script below in order, keeps going if one fails, and finishes with a summary plus a list of any files here it did not rewrite. Gain tuning (`design_gains.m`, `tune_gains*.m`) is not part of it, because those rewrite the gains in `run_all_designs.m`.
+
 | Folder | What's in it | Made by |
 |---|---|---|
 | [`1_mission_planning/`](1_mission_planning) | Waypoint plan, smoothed path, speed and acceleration by stage, NED velocity/acceleration | `guidance_navigation/run_mission.m` |
