@@ -28,16 +28,22 @@ clear p_ q_
 %% ============================ SETTINGS =================================
 
 %% --- Vehicle + environment ---
-P.g  = 9.81;
-P.m  = 2.8;  
-P.Ix = .021235765;
-P.Iy = .021435458;
-P.Iz = .036475399;
+% Shared vehicle definition: common/vehicle_params.m (edit it there, not here).
+% (this_dir is this folder both here and inside LoadRunAllSettings.)
+addpath(fullfile(fileparts(fileparts(this_dir)), 'common'));
+V_ = vehicle_params();
+P.g  = V_.g;
+P.m  = V_.m;
+P.Ix = V_.Ix;
+P.Iy = V_.Iy;
+P.Iz = V_.Iz;
 P.I  = diag([P.Ix; P.Iy; P.Iz]);
-P.d  = .20045;              % arm length (m)
-P.km    = 0.0045;           % motor torque constant (was 'p.km' -- typo left P.km unset)
-P.nu = 1.0e-3;    % 1/2*rho*Cd*A, A = 0.002 m^2, Cd = 0.85
-P.mu = 2e-6;      % 1/2*rho*Cd*A*r^3, r = 0.154 m (between spread and tip bounds)            
+P.d  = V_.d;                % arm length (m)
+P.km = V_.km;               % motor torque constant
+P.nu = V_.nu;               % 1/2*rho*Cd*A
+P.mu = V_.mu;               % rotational drag
+P.f_max = V_.f_max;         % N, per-motor thrust limit
+clear V_
 P.tilt_max = deg2rad(30);   % prop tilt limit, both axes (thrust vec only)
 
 %% --- Targets ---

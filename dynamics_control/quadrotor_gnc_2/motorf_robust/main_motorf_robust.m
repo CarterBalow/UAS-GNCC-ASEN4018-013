@@ -66,19 +66,20 @@ if ~isfield(P, 'km')
     warning('P.km not set in run_all_designs.m; using %.4g', P.km);
 end
 
-%% --- Motor: EMAX ECO III (E3) 2807 1300KV, AVIA 7035 3-blade, 6S ---
-P.f_max = 22.4;      % N, full-throttle thrust (2290 g)
-P.f_min = 0;         % N, motors can't push down
-P.kT    = 3.27e-6;   % N/(rad/s)^2, fit of f = kT*Omega^2 to the thrust table
-P.tau_m = 0.04;      % s, motor+prop spin-up time constant (ASSUMED, 7" prop)
+%% --- Motor + aerodynamics: shared common/vehicle_params.m (edit it there) ---
+addpath(fullfile(fileparts(fileparts(root_dir)), 'common'));
+V_ = vehicle_params();
+P.f_max = V_.f_max;  % N, full-throttle thrust (EMAX ECO III 2807, AVIA 7035, 6S)
+P.f_min = V_.f_min;  % N, motors can't push down
+P.kT    = V_.kT;     % N/(rad/s)^2, fit of f = kT*Omega^2 to the thrust table
+P.tau_m = V_.tau_m;  % s, motor+prop spin-up time constant (assumed)
 
-%% --- Aerodynamics ---
 AERO.use_run_all_drag = false;  % true: keep nu, mu from run_all_designs.m
-AERO.rho  = 1.03;    % kg/m^3, air density at ~1650 m (Boulder)
-AERO.Cd   = 1.0;     % body drag coefficient (ASSUMED, bluff frame)
-AERO.area = 0.04;    % m^2, frontal area (ASSUMED -- measure from CAD)
-P.r_cp    = [0; 0; -0.02];   % m, center of pressure rel. to CG, body FRD
-                             % (ASSUMED: 2 cm above CG; drag x r_cp = moment)
+AERO.rho  = V_.rho;  % kg/m^3, air density at ~1650 m (Boulder)
+AERO.Cd   = V_.Cd;   % body drag coefficient (assumed, bluff frame)
+AERO.area = V_.area; % m^2, frontal area (assumed -- measure from CAD)
+P.r_cp    = V_.r_cp; % m, center of pressure rel. to CG, body FRD (drag x r_cp = moment)
+clear V_
 if ~AERO.use_run_all_drag
     P.nu = 0.5*AERO.rho*AERO.Cd*AERO.area;   % N/(m/s)^2
 end
@@ -124,7 +125,10 @@ CASES = struct( ...
   'eskf',  {'',       '',             '',                     'pvt',                            'rtk'});
 
 %% --- Simulation ---
-SIM.mission = 'acc_att';  % mission profile:
+SIM.mission = 'gn';       % mission profile:
+                          %  'gn'      = straight from the G&N planner (guidance_navigation/
+                          %              mission_params + gn_build_mission), the same mission
+                          %              the G&N power sim flies (exact p, v, a; no file)
                           %  'acc_att' = ../state estimation/mission_acceleration_attitude.csv
                           %              (current; same file the ESKF script uses)
                           %  'vel_acc' = mission_vel_acc.xlsx (older 139 s profile)
@@ -144,59 +148,9 @@ SIM.plot_3d   = true;   % 3-D flight path, one figure per ESKF case: standalone 
 %% =======================================================================
 
 %% Mission profile -> reference position / velocity / acceleration (NED)
-M.stage_names = {'takeoff', 'transit', 'search', 'return', 'landing'};
-switch SIM.mission
-    case 'acc_att'
-        % t, a_N, a_E, a_D (m/s^2), roll, pitch, yaw (deg) at 100 Hz. Velocity and
-        % position by zero-order-hold integration of a^N -- identical to the
-        % truth in Extended_Kalman_filter_quadrotor.m. The file leaves ~0.026
-        % m/s of descent at touchdown, so the vehicle is stopped at ground
-        % contact. (The attitude columns aren't needed: the controller makes
-        % its own attitude commands.)
-        mis_file = fullfile(root_dir, 'state estimation', 'mission_acceleration_attitude.csv');
-        D_ = dlmread(mis_file, ',', 1, 0);
-        M.t = D_(:,1);  A_ = D_(:,2:4);  n_ = numel(M.t);  dtm = M.t(2) - M.t(1);
-        V_ = zeros(n_,3);  P_ = zeros(n_,3);
-        airborne = false;  landed = false;  M.t_touch = NaN;
-        for k = 1:n_-1
-            if landed, A_(k,:) = 0; end
-            V_(k+1,:) = V_(k,:) + A_(k,:)*dtm;
-            P_(k+1,:) = P_(k,:) + V_(k,:)*dtm + 0.5*A_(k,:)*dtm^2;
-            if P_(k+1,3) < -0.05, airborne = true; end
-            if airborne && ~landed && P_(k+1,3) >= 0          % touchdown
-                A_(k,:)   = -V_(k,:)/dtm;
-                V_(k+1,:) = 0;
-                P_(k+1,:) = P_(k,:) + 0.5*V_(k,:)*dtm;
-                landed = true;  M.t_touch = M.t(k+1);
-            end
-        end
-        if landed, A_(end,:) = 0; end
-        M.vel = V_;  M.acc = A_;  M.pos = P_;  M.stage = zeros(n_,1);
-        t_mis_end = M.t(end);
-        if landed && SIM.stop_after_landing, t_mis_end = M.t_touch; end
-        fprintf('Mission: %s (%.1f s, touchdown at %.2f s)\n', mis_file, M.t(end), M.t_touch);
-        clear D_ A_ V_ P_ n_
-    case 'vel_acc'
-        mis_xlsx = fullfile(this_dir, 'mission_vel_acc.xlsx');
-        mis_csv  = fullfile(this_dir, 'mission_vel_acc.csv');
-        if exist(mis_xlsx, 'file') && ~exist('OCTAVE_VERSION', 'builtin')
-            T = readtable(mis_xlsx, 'Sheet', 'data');
-            mis = [T.t_s, T.vx_N_mps, T.vy_E_mps, T.vz_D_mps, T.ax_N_mps2, T.ay_E_mps2, T.az_D_mps2];
-            [~, stage_id] = ismember(T.stage, M.stage_names);
-            mis = [mis, stage_id];
-        else
-            mis = dlmread(mis_csv, ',', 1, 0);   % t, vx, vy, vz, ax, ay, az, stage_id
-        end
-        M.t     = mis(:,1);
-        M.vel   = mis(:,2:4);
-        M.acc   = mis(:,5:7);
-        M.stage = mis(:,8);
-        M.pos   = [zeros(1,3); cumsum(0.5*(M.vel(1:end-1,:) + M.vel(2:end,:)).*diff(M.t))];
-        t_mis_end = M.t(end);
-        fprintf('Mission: %s (%.1f s)\n', mis_xlsx, M.t(end));
-    otherwise
-        error('SIM.mission must be ''acc_att'' or ''vel_acc''');
-end
+% One implementation, shared with tune_gains_robust.m: LoadMission.m
+[M, t_mis_end] = LoadMission(SIM, this_dir);
+fprintf('Mission: %s (%.1f s, ends at %.2f s)\n', SIM.mission, M.t(end), t_mis_end);
 
 t_end = min(SIM.t_end, t_mis_end + 2);           % +2 s to settle after landing
 t  = (0:SIM.dt:t_end).';

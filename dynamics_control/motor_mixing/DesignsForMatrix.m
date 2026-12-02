@@ -1,14 +1,18 @@
 %% ----- Vehicles Parameters
-P.g  = 9.81;
-P.m  = 1.93637;
-P.Ix = 10.301e-5;
-P.Iy = 10.301e-5;
-P.Iz = 20.596e-5;
+% Shared vehicle definition: common/vehicle_params.m (edit it there, not here)
+addpath(fullfile(fileparts(fileparts(fileparts(mfilename('fullpath')))), 'common'));
+V_ = vehicle_params();
+P.g  = V_.g;
+P.m  = V_.m;
+P.Ix = V_.Ix;
+P.Iy = V_.Iy;
+P.Iz = V_.Iz;
 P.I  = diag([P.Ix; P.Iy; P.Iz]);
-P.d  = .18785;              % arm length (m)
-P.km = .00734;            % motor torque constant
-P.nu = 1.0e-3;    % 1/2*rho*Cd*A, A = 0.002 m^2, Cd = 0.85
-P.mu = 2e-6;      % 1/2*rho*Cd*A*r^3, r = 0.154 m (between spread and tip bounds)            
+P.d  = V_.d;                % arm length (m)
+P.km = V_.km;               % motor torque constant
+P.nu = V_.nu;               % 1/2*rho*Cd*A
+P.mu = V_.mu;               % rotational drag
+clear V_
 P.tilt_max = deg2rad(30);   % prop tilt limit, both axes (thrust vec only)
 
 %% ----- Gains parameters

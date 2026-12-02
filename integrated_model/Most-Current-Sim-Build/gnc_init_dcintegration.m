@@ -1,58 +1,33 @@
 % Paths are relative to this file, so it runs from any Current Folder.
-% The mission planner (gn_build_mission and its helpers) is the current
-% G&N code in guidance_navigation/gn, not a local copy.
 gnInitFolder = fileparts(mfilename('fullpath'));
+gnRepoRoot = fileparts(fileparts(gnInitFolder));
 addpath(gnInitFolder);
-addpath(fullfile(fileparts(fileparts(gnInitFolder)),'guidance_navigation','gn'));
+addpath(fullfile(gnRepoRoot,'guidance_navigation'), fullfile(gnRepoRoot,'guidance_navigation','gn'));
 
-cfg.home = [0;0;0];
-cfg.aoiCorner = [6;2];
-cfg.aoiSize = [5;5];
-cfg.altitude = 1.5;
-cfg.hMax = 2;
-cfg.vNom = 0.4;
-cfg.vMax = 0.5;
-cfg.landSpeed = 0.15;
+% Mission, AOI, camera, flight profile and guidance settings: G&N's
+% mission_params.m, so this model flies the same mission definition as the
+% G&N power sim and the D&C robust mission sim. The mission planner
+% (gn_build_mission) is the G&N code in guidance_navigation/gn.
+% mission_params also sets cfg.mass and cfg.g from common/vehicle_params.m.
+cfg = mission_params();
 
-% Use the lower end of the selected cross-track FOV range.
-% The camera's wide image dimension must point across the lanes.
-cfg.cameraCrossTrackFOV = 75;   % Degrees
-cfg.cameraLaneOverlap = 0.20;  % Development assumption: 30%
-
-% Estimate ground coverage using camera height above flat ground.
-cfg.cameraFootprintWidth = 2*cfg.altitude*tand(cfg.cameraCrossTrackFOV/2);
-
-% Adjacent passes overlap instead of leaving gaps between footprints.
-cfg.laneSpacing = cfg.cameraFootprintWidth*(1-cfg.cameraLaneOverlap);
-
-cfg.ctrlTs = 0.02;
-cfg.navTs = 0.02;    % Later change to 0.2.
-cfg.animTs = 0.1;
-cfg.mass = 1.93637-0.278+0.72;      % current mass 10/29/26
-cfg.g = 9.81;
-cfg.kPos = 0.8;
-cfg.kVel = 2.5;
-cfg.aMax = 0.6;
-cfg.aNom = 0.3;
-cfg.tiltMax = deg2rad(10);
-cfg.wpTol = 0.08;
-cfg.homeTol = 0.05;
-cfg.arrivalSpeed = 0.04;
-cfg.lookahead = 0.5;
-cfg.transitionRadius = 0.08;
+% Simulink-specific settings for this model
 cfg.stopTime = 200;
 cfg.lla0 = [40.0,-105.0,1600]; % Arbitrary WGS84 origin, not a survey.
 cfg.useGPS = false;
 cfg.gpsPosSigma = 0;  % Start zero-noise for coordinate tests.
 cfg.gpsVelSigma = 0;
 
-% ---- D&C additions: dynamics + velocity-loop gains (replace with your design values) ----
-cfg.Ix = 0.0045813;  cfg.Iy = 0.0045833;  cfg.Iz = 0.0080147;   % kg*m^2
-cfg.d  = 0.18785;                 % m, arm length
-cfg.km = 0.0045;                 % m, yaw moment per motor force
-cfg.nu = 1e-3;                 % translational drag coeff
-cfg.mu = 2e-6;                 % rotational drag coeff
-cfg.f_max = cfg.mass*cfg.g/2;  % N per motor
+% ---- D&C additions: dynamics from common/vehicle_params.m ----
+gnVehicle = vehicle_params();
+cfg.Ix = gnVehicle.Ix;  cfg.Iy = gnVehicle.Iy;  cfg.Iz = gnVehicle.Iz;   % kg*m^2
+cfg.d  = gnVehicle.d;              % m, arm length
+cfg.km = gnVehicle.km;             % m, yaw moment per motor force
+cfg.nu = gnVehicle.nu;             % translational drag coeff
+cfg.mu = gnVehicle.mu;             % rotational drag coeff
+cfg.f_max = gnVehicle.f_max;       % N per motor
+clear gnVehicle
+% ---- D&C velocity-loop gains (placeholders; replace with the chosen design values) ----
 cfg.kpu = 3.0;  cfg.kiu = 0.5;   % x velocity PI
 cfg.kpv = 3.0;  cfg.kiv = 0.5;   % y velocity PI
 cfg.kpw = 4.0;  cfg.kiw = 1.0;   % z velocity PI

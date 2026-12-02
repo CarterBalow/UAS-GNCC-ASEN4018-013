@@ -8,7 +8,7 @@ The repo has three parts, one for each piece of the GNC work, plus shared code i
 guidance_navigation/   G&N: mission planning, search pattern, trajectories, power  (Carter)
 dynamics_control/      D&C: vehicle dynamics, controllers, motor mixing, state estimation  (Liam, Sovann)
 integrated_model/      Simulink: G&N and D&C combined in one closed-loop model  (Andrei)
-common/                code used by more than one part (the ESKF)
+common/                shared by every part: the vehicle definition and the ESKF
 docs/                  RFP, lecture slides, RFP summary
 archive/               editor autosaves, Simulink caches, and unused files (kept, not deleted)
 ```
@@ -46,7 +46,7 @@ Cascade PID control of body-tilt and thrust-vectoring quadrotor designs. Include
 | `design_gains.m`, `tune_gains.m`, `tune_gains_robust.m` | Gain design, and pattern-search tuning (ideal and robust). |
 | `monte_carlo.m` | Robustness check on randomized targets, attitudes and vehicle parameters. |
 | `DR2_wind_response.m`, `DR1 test response/` | Tests for the DR1 and DR2 requirements. |
-| `motorf_robust/main_motorf_robust.m` | Per-motor thrust over the full mission with wind, gusts, sensor noise and motor lag, with the ESKF in the loop. |
+| `motorf_robust/main_motorf_robust.m` | Per-motor thrust over the full mission with wind, gusts, sensor noise and motor lag, with the ESKF in the loop. By default (`SIM.mission = 'gn'`) it flies the mission straight from the G&N planner, the same one the G&N power sim flies. `'acc_att'` (the Simulink CSV) and `'vel_acc'` are still available. |
 | `state estimation/Extended_Kalman_filter_quadrotor.m` | ESKF for the Pixhawk 6C IMU, barometer and F9P GNSS. The derivation is in `eskf_reference.pdf`. The in-loop filter functions it describes are in [`common/eskf16/`](#common--shared-code). |
 
 `analysis/` and `plotting/` hold helper functions. Output goes to the `figures/` folders.
@@ -56,7 +56,7 @@ Do not rename `state estimation/`: several scripts refer to that folder by name.
 Early body-tilt vs. thrust-vectoring trade study. It uses placeholder vehicle parameters (small-drone values, not the DROIDS vehicle). Run `main_quadrotor_sim.m` or `main_quadrotor_sim_thrustvec.m`.
 
 ### `motor_mixing/` (Sovann)
-- `DesignsForMatrix.m` sets the vehicle parameters.
+- `DesignsForMatrix.m` loads the vehicle parameters (from `common/vehicle_params.m`) and the gains.
 - `MotorMixing.m` builds the mixing matrix that maps thrust and moments to the four motor forces.
 
 Both are scripts: they read and write workspace variables.
@@ -73,7 +73,7 @@ G&N mission planning combined with the D&C vehicle model and velocity-loop contr
 
 Run `gn_main.m`. It initializes with `gnc_init_dcintegration.m`, then simulates, animates and plots the mission. It works from any Current Folder.
 
-**The mission planner is the G&N code itself.** `gnc_init_dcintegration.m` puts `guidance_navigation/gn/` on the path and calls its `gn_build_mission`, so a change to the planner shows up in the integrated model with nothing to copy. (The build used to carry its own 11/03 copies of these functions. They are in `archive/`, and the current planner gives the same waypoints for this model's AOI.)
+**The mission planner is the G&N code itself.** `gnc_init_dcintegration.m` starts from G&N's `mission_params.m` (AOI, camera, speeds, guidance settings) and calls `gn_build_mission` from `guidance_navigation/gn/`. The vehicle comes from `common/vehicle_params.m`. A change to the planner or the mission shows up here with nothing to copy. (The build used to carry its own 11/03 copies of the planner; they are in `archive/`.)
 
 `gn_main` also writes `results/mission_acceleration_attitude.csv`, which contains time, NED acceleration, and roll/pitch/yaw. **This is the truth input for Liam's ESKF** (`dynamics_control/quadrotor_gnc_2/state estimation/`).
 
@@ -105,6 +105,16 @@ Files that aren't part of any run path, moved here instead of being deleted. Eac
 | `integrated_model/Most-Current-Sim-Build/gn_init.m` | An early init script (placeholder 1.5 kg vehicle) that `gn_main` no longer calls |
 
 ## common/ — shared code
+**`vehicle_params.m`** defines the quadrotor once: mass, inertia, arm length, rotor and motor constants, and aerodynamics. Every part reads it, so all results describe the same vehicle:
+
+| Part | Reads it in |
+|---|---|
+| G&N | `guidance_navigation/mission_params.m` (planner and power sim) |
+| D&C | `quadrotor_gnc_2/run_all_designs.m` (designs, tuning, Monte Carlo, DR tests), `quadrotor_gnc_2/motorf_robust/main_motorf_robust.m` (motors, aero), `motor_mixing/DesignsForMatrix.m` |
+| Integrated | `Most-Current-Sim-Build/gnc_init_dcintegration.m` (the `C` parameter vector) |
+
+To change the vehicle, edit only this file. **Current values are G&N's, pending confirmation of mass and inertia from the airframe team.** Controller gains are not in it: each controller keeps its own. The earlier `quadrotor_gnc/` (v1) and `dc_integration/` are left with their original values.
+
 **`eskf16/`** is the 16-state error-state Kalman filter (IMU prediction, GPS and barometer updates, Pixhawk 6C / F9P sensor specs), written by the D&C team. Both teams fly it in the loop:
 
 | Part | Script | Cases |

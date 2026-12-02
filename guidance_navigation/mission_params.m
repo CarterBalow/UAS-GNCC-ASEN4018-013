@@ -29,24 +29,26 @@ cfg.laneExtend = true;               % run lanes one turn radius past the bounda
 cfg.marker.hover_s = 10;             % s, hover above the marker
 % cfg.marker.ne    = [8; 4];         % m, [N; E] fixed marker (default: random in the AOI)
 
-%% Vehicle (EMAX ECO III 2807 1300KV, AVIA 7035, 6S)
-cfg.mass = 3.2;                      % kg, AUW (must be a row of Weight and Power.xlsx Sheet3)
-cfg.g    = 9.81;                     % m/s^2
-cfg.drone.Ix = 0.0045813;            % kg m^2 (from the lighter vehicle)
-cfg.drone.Iy = 0.0045833;            % kg m^2
-cfg.drone.Iz = 0.0080147;            % kg m^2
-cfg.drone.d  = 0.18785;              % m, arm length
-cfg.drone.km = 0.0045;               % m, yaw torque per unit thrust
-cfg.drone.mu = 2e-6;                 % N m/(rad/s)^2, rotational drag
-cfg.motor.f_max = 22.4;              % N, max thrust per motor
-cfg.motor.f_min = 0;                 % N, min thrust per motor
-cfg.motor.tau_m = 0.04;              % s, motor spin-up time constant (assumed)
+%% Vehicle: shared definition in common/vehicle_params.m (edit it there, not here)
+addpath(fullfile(fileparts(fileparts(mfilename('fullpath'))), 'common'));
+V = vehicle_params();
+cfg.mass = V.m;                      % kg, AUW (must be a row of Weight and Power.xlsx Sheet3)
+cfg.g    = V.g;                      % m/s^2
+cfg.drone.Ix = V.Ix;                 % kg m^2
+cfg.drone.Iy = V.Iy;                 % kg m^2
+cfg.drone.Iz = V.Iz;                 % kg m^2
+cfg.drone.d  = V.d;                  % m, arm length
+cfg.drone.km = V.km;                 % m, yaw torque per unit thrust
+cfg.drone.mu = V.mu;                 % N m/(rad/s)^2, rotational drag
+cfg.motor.f_max = V.f_max;           % N, max thrust per motor
+cfg.motor.f_min = V.f_min;           % N, min thrust per motor
+cfg.motor.tau_m = V.tau_m;           % s, motor spin-up time constant
 
-%% Aerodynamics (assumed)
-cfg.aero.rho  = 1.03;                % kg/m^3, air density (Boulder)
-cfg.aero.Cd   = 1.0;                 % body drag coefficient
-cfg.aero.area = 0.04;                % m^2, frontal area
-cfg.aero.r_cp = [0; 0; -0.02];       % m, center of pressure rel. to CG (body FRD)
+%% Aerodynamics (from common/vehicle_params.m)
+cfg.aero.rho  = V.rho;               % kg/m^3, air density (Boulder)
+cfg.aero.Cd   = V.Cd;                % body drag coefficient
+cfg.aero.area = V.area;              % m^2, frontal area
+cfg.aero.r_cp = V.r_cp;              % m, center of pressure rel. to CG (body FRD)
 
 %% Flight profile
 cfg.altitude  = 1.5;                 % m AGL, search altitude
