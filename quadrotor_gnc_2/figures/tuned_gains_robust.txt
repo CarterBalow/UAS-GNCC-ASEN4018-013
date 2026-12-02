@@ -1,0 +1,5 @@
+% ---- BODY TILT (tune_gains_robust 2026-11-09; wind+gusts+noise, motor tau 0.040 s) ----
+GB.kpx_pos = 4.943;  GB.kpu = 30.86;  GB.kiu = 0.0166;
+GB.kpy_pos = 4.943;  GB.kpv = 30.86;  GB.kiv = 0.0166;
+GB.kpz_pos = 0.8304;  GB.kpw = 1.275;  GB.kiw = 0.007822;
+GB.kp_att = 50;  GB.kd_att = 5.256;  GB.ki_att = 0.001083;

@@ -1,0 +1,366 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{booktabs,tabularx,array}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black}
+\setlist{nosep,leftmargin=1.5em}
+
+% ---- code references ------------------------------------------------------
+\definecolor{codebg}{gray}{0.93}
+\newcommand{\file}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\code}[1]{\colorbox{codebg}{\texttt{\detokenize{#1}}}}
+\newcommand{\cref}[2]{\hfill{\small\textcolor{blue!50!black}{$\to$ \texttt{\detokenize{#1}}, #2}}}
+\newcommand{\EK}{\file{Extended_Kalman_filter_quadrotor.m}}
+
+% ---- math shorthands ------------------------------------------------------
+\newcommand{\Q}[1]{Q_{\text{#1}}}
+\newcommand{\sk}[1]{[#1]_\times}
+\newcommand{\hatt}[1]{\hat{#1}}
+\renewcommand{\v}[1]{\bm{#1}}
+
+\title{Quadrotor ESKF --- Math and Implementation Reference\\[2pt]
+\large ASEN 4018 UAS, GNC / Dynamics \& Control}
+\author{Liam Kincaid}
+\date{October 29, 2026}
+
+\begin{document}
+\maketitle
+
+\noindent This is a working reference for the error-state Kalman filter (ESKF) in the
+quadrotor code. Every equation points to where it lives in the code
+(\textcolor{blue!50!black}{$\to$ file, lines}). Line numbers are for the versions
+of the files current on Oct.~29, 2026.
+
+\tableofcontents
+\bigskip
+
+%===========================================================================
+\section{Where things live}
+%===========================================================================
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.17\linewidth}>{\raggedright\arraybackslash}p{0.33\linewidth}X}
+\toprule
+Folder & File & Purpose \\
+\midrule
+\file{quadrotor_gnc 2/} \file{state estimation/} & \file{Extended_Kalman_}\newline\file{filter_quadrotor.m} & \textbf{Main ESKF.} 16 states, IMU + baro + GPS. Self-contained (all helpers are local functions). Runs on \file{mission_acceleration_attitude.csv}. \\
+ & \file{eskf_estimate.csv} & Output: estimate in the controller's 12-state format. \\
+\midrule
+\file{eskf/} & \file{eskf_*.m}, \file{quat_*.m}, \dots & Earlier 15-state version (IMU + GPS, no baro), one function per file. Used by the closed-loop sim. \\
+ & \file{run_eskf_open_loop.m} & Open-loop test of the 15-state filter on \file{mission_motor_forces.csv}. \\
+\midrule
+\file{quadrotor_gnc 2/} \file{motorf_robust/} & \file{main_motorf_robust.m} & Closed-loop mission sim. ESKF cases feed the filter estimate to \file{ClosedLoopController.m}. \\
+ & \file{PlotEskfInLoop.m} & Estimate-error plots for the closed-loop ESKF cases. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\paragraph{Pipeline.}
+\begin{center}
+\begin{tikzpicture}[node distance=7mm and 6mm, every node/.style={font=\small},
+  box/.style={draw,rounded corners,align=center,minimum height=9mm,fill=blue!4}]
+\node[box] (truth) {Truth\\ \footnotesize CSV / EOM};
+\node[box,right=of truth] (sens) {Synthetic sensors\\ \footnotesize IMU, baro, GPS};
+\node[box,right=of sens] (pred) {Predict\\ \footnotesize every IMU sample};
+\node[box,right=of pred] (upd) {Update\\ \footnotesize GPS 5 Hz, baro 50 Hz};
+\node[box,below=of upd] (out) {$\hat{\v x}$ $\to$ 12-state\\ \footnotesize controller / CSV};
+\draw[-{Stealth}] (truth) -- (sens);
+\draw[-{Stealth}] (sens) -- (pred);
+\draw[-{Stealth}] (pred) -- (upd);
+\draw[-{Stealth}] (upd) -- (out);
+\draw[-{Stealth}] (upd.north) to[bend right=25] node[above]{\footnotesize inject + reset} (pred.north);
+\end{tikzpicture}
+\end{center}
+
+%===========================================================================
+\section{Frames and notation}
+%===========================================================================
+\begin{itemize}
+\item $N$: local North--East--Down, origin at the takeoff point. $B$: body Forward--Right--Down.
+\item $\Q{N/B}$ rotates body vectors into NED: $\v v^N = \Q{N/B}\,\v v^B$. Built from 3-2-1 Euler angles $(\phi,\theta,\psi)$:
+\[
+\Q{N/B}=\begin{bmatrix}
+c_\theta c_\psi & s_\phi s_\theta c_\psi - c_\phi s_\psi & c_\phi s_\theta c_\psi + s_\phi s_\psi\\
+c_\theta s_\psi & s_\phi s_\theta s_\psi + c_\phi c_\psi & c_\phi s_\theta s_\psi - s_\phi c_\psi\\
+-s_\theta & s_\phi c_\theta & c_\phi c_\theta
+\end{bmatrix}
+\]\cref{euler2dcm_}{EK l.\,444--450} \\
+This is the same matrix as \file{Q_EB} in \file{ClosedLoopController.m} and in \file{QuadrotorEOM.m}.
+\item Inverse: $\phi=\operatorname{atan2}(Q_{32},Q_{33})$, $\theta=-\arcsin Q_{31}$, $\psi=\operatorname{atan2}(Q_{21},Q_{11})$. \cref{dcm2euler_}{l.\,452--455}
+\item Quaternion $q=[q_w;\v q_v]$, scalar first, Hamilton product. It represents $\Q{N/B}$:
+\[
+q\otimes p=\begin{bmatrix} q_wp_w-\v q_v^T\v p_v\\ q_w\v p_v+p_w\v q_v+\v q_v\times\v p_v\end{bmatrix},\qquad
+\Q{N/B}(q)=(q_w^2-\v q_v^T\v q_v)I+2\v q_v\v q_v^T+2q_w\sk{\v q_v}
+\]\cref{quat_mult_, quat2dcm_}{l.\,409--442}
+\item Exponential and log maps between a rotation vector $\v\phi$ and a quaternion:
+\[
+\operatorname{Exp}(\v\phi)=\begin{bmatrix}\cos\frac{\|\v\phi\|}{2}\\ \frac{\v\phi}{\|\v\phi\|}\sin\frac{\|\v\phi\|}{2}\end{bmatrix},\qquad
+\operatorname{Log}(q)=2\operatorname{atan2}(\|\v q_v\|,q_w)\,\frac{\v q_v}{\|\v q_v\|}
+\]\cref{quat_exp_, quat_log_}{l.\,419--436} \\
+Small-angle fallback: $\operatorname{Exp}(\v\phi)\approx[1;\tfrac12\v\phi]$, then normalized.
+\item $\sk{\v a}$ is the skew matrix, so $\sk{\v a}\v b=\v a\times\v b$. \cref{skew_}{l.\,405--407}
+\item $\v g^N=[0;0;g]$ with $g=9.80665$~m/s$^2$.
+\end{itemize}
+
+%===========================================================================
+\section{State}
+%===========================================================================
+\paragraph{Nominal state} (full, nonlinear):
+\[
+\v x=\{\v p^N,\ \v v^N,\ q,\ \v b_g,\ \v b_a,\ b_b\}
+\]
+position, velocity, attitude ($\Q{N/B}$), gyro bias, accel bias, baro bias.
+In code: the struct \code{x} with fields \code{x.p x.v x.q x.bg x.ba x.bb}, plus covariance \code{x.P}.
+
+\paragraph{Error state} (16$\times$1, small, linear):
+\[
+\delta\v x=[\delta\v p;\ \delta\v v;\ \delta\v\theta;\ \delta\v b_g;\ \delta\v b_a;\ \delta b_b]
+\qquad \text{indices } 1{:}3,\ 4{:}6,\ 7{:}9,\ 10{:}12,\ 13{:}15,\ 16
+\]
+Every part adds to its nominal value, except attitude, which composes in the \emph{body} frame:
+\[
+q_\text{true}=\hatt q\otimes\operatorname{Exp}(\delta\v\theta)
+\]
+$P=\operatorname{E}[\delta\v x\,\delta\v x^T]$ is the covariance of the error state. The 15-state version in \file{eskf/} is the same without $b_b$.
+
+%===========================================================================
+\section{Sensor models and specs}
+%===========================================================================
+\[
+\begin{aligned}
+\text{Gyro:}\quad & \v\omega_m=\v\omega+\v b_g+\v n_g, & \dot{\v b}_g&=\v n_{bg}\\
+\text{Accel:}\quad & \v a_m=\v f^B+\v b_a+\v n_a,\quad \v f^B=\Q{N/B}^T(\v a^N-\v g^N), & \dot{\v b}_a&=\v n_{ba}\\
+\text{Baro:}\quad & z_b=-p_D+b_b+n_b, & \dot b_b&=n_{bb}\\
+\text{GPS:}\quad & \v z_p=\v p^N+\v n_p,\qquad \v z_v=\v v^N+\v n_v
+\end{aligned}
+\]
+\cref{synthetic sensors}{EK l.\,116--130}
+
+\noindent Noise densities $\sigma$ are continuous. The per-sample standard deviation is $\sigma/\sqrt{\Delta t}$ for white noise and $\sigma\sqrt{\Delta t}$ for a random-walk step.
+Specs: \cref{sensor_specs}{EK l.\,288--337; 15-state: \file{eskf/eskf_params.m}}
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.17\linewidth}>{\raggedright\arraybackslash}p{0.12\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\toprule
+Sensor & Param. & Value used & Source / note \\
+\midrule
+IMU: ICM-42688-P & $\sigma_g$ & $10\times 2.8$ mdps/$\sqrt{\text{Hz}}$ $=4.9\!\times\!10^{-4}$ rad/s/$\sqrt{\text{Hz}}$ & datasheet; $\times10$ for vibration \\
+ & $\sigma_a$ & $10\times70\ \mu g/\sqrt{\text{Hz}}$ $=6.9\!\times\!10^{-3}$ m/s$^2/\sqrt{\text{Hz}}$ & datasheet (65 x/y, 70 z); $\times10$ \\
+ & $\sigma_{bg},\ \sigma_{ba}$ & $10^{-5}$ rad/s$^2/\sqrt{\text{Hz}}$, $10^{-4}$ m/s$^3/\sqrt{\text{Hz}}$ & \textbf{assumed}: need an Allan variance from a still log \\
+Baro: MS5611 & $\sigma_b$ & $3\times\dfrac{1.2\text{ Pa}}{\rho g}=0.36$ m & 0.012 mbar RMS at OSR 4096; $\rho=1.03$ (Boulder); $\times3$ for prop wash \\
+ & $\sigma_{bb}$ & 0.02 m/$\sqrt{\text{s}}$ & \textbf{assumed}; absolute accuracy is only $\pm1.5$ mbar ($\approx$15 m), so the bias is a state \\
+GPS: F9P (H-RTK Helical) & $\sigma_p$ (standalone) & [1.27, 1.27, 2.97] m & 1.5 m CEP $/1.1774$; 2.0 m R50 $/0.6745$ \\
+ & $\sigma_p$ (RTK) & [0.017, 0.017, 0.03] m & 0.01 m + 1 ppm, $\times2$ margin \\
+ & $\sigma_v$ & [0.05, 0.05, 0.10] m/s & 0.05 m/s; vertical assumed \\
+\bottomrule
+\end{tabularx}
+\end{center}
+Board choice: \code{SET.board = 'pixhawk6c'}. The \code{'pixhawk6x'} block stops with an error until its IMU and baro specs are entered. GPS choice: \code{SET.gps_mode = 'pvt'|'rtk'}.
+
+%===========================================================================
+\section{Prediction (every IMU sample)}
+%===========================================================================
+\cref{eskf_predict_}{EK l.\,339--364; 15-state: \file{eskf/eskf_predict.m}}
+
+\paragraph{Corrected IMU.} $\hatt{\v\omega}=\v\omega_m-\hatt{\v b}_g$, \quad $\hatt{\v a}=\v a_m-\hatt{\v b}_a$.
+
+\paragraph{Nominal state} (attitude at the middle of the step, used for the acceleration):
+\[
+\begin{aligned}
+q_\text{mid}&=\hatt q\otimes\operatorname{Exp}(\tfrac12\hatt{\v\omega}\Delta t),\qquad
+\v a^N=\Q{N/B}(q_\text{mid})\,\hatt{\v a}+\v g^N\\
+\hatt{\v p}&\leftarrow\hatt{\v p}+\hatt{\v v}\Delta t+\tfrac12\v a^N\Delta t^2,\qquad
+\hatt{\v v}\leftarrow\hatt{\v v}+\v a^N\Delta t,\qquad
+\hatt q\leftarrow\hatt q\otimes\operatorname{Exp}(\hatt{\v\omega}\Delta t)
+\end{aligned}
+\]
+Biases are constant over the step. $\hatt q$ is renormalized afterwards.
+
+\paragraph{Error dynamics} $\delta\dot{\v x}=F\,\delta\v x+\text{noise}$:
+\[
+\begin{aligned}
+\delta\dot{\v p}&=\delta\v v\\
+\delta\dot{\v v}&=-\Q{N/B}\sk{\hatt{\v a}}\,\delta\v\theta-\Q{N/B}\,\delta\v b_a-\v n_a\\
+\delta\dot{\v\theta}&=-\sk{\hatt{\v\omega}}\,\delta\v\theta-\delta\v b_g-\v n_g\\
+\delta\dot{\v b}_g&=\v n_{bg},\quad \delta\dot{\v b}_a=\v n_{ba},\quad \delta\dot b_b=n_{bb}
+\end{aligned}
+\qquad
+F=\begin{bmatrix}
+0&I&0&0&0&0\\
+0&0&-\Q{N/B}\sk{\hatt{\v a}}&0&-\Q{N/B}&0\\
+0&0&-\sk{\hatt{\v\omega}}&-I&0&0\\
+0&0&0&0&0&0\\
+0&0&0&0&0&0\\
+0&0&0&0&0&0
+\end{bmatrix}
+\]
+\cref{F}{l.\,345--350}
+
+\paragraph{Discretization and covariance.}
+\[
+\Phi\approx I+F\Delta t+\tfrac12(F\Delta t)^2,\qquad
+Q_d=\operatorname{diag}\!\big(0_3,\ \sigma_a^2\Delta t\,I_3,\ \sigma_g^2\Delta t\,I_3,\ \sigma_{bg}^2\Delta t\,I_3,\ \sigma_{ba}^2\Delta t\,I_3,\ \sigma_{bb}^2\Delta t\big)
+\]
+\[
+P\leftarrow\Phi P\Phi^T+Q_d,\qquad P\leftarrow\tfrac12(P+P^T)
+\]
+\cref{Phi, Qd, P}{l.\,351--356}
+(The velocity noise is $\Q{N/B}\,\sigma_a^2 I\,\Q{N/B}^T=\sigma_a^2 I$ because it is the same on every axis.)
+
+%===========================================================================
+\section{Measurement updates}
+%===========================================================================
+\cref{eskf_update_}{EK l.\,366--387; 15-state: \file{eskf/eskf_update.m}, \file{eskf/eskf_update_gps.m}}
+
+\begin{center}
+\begin{tabular}{llll}
+\toprule
+Measurement & Innovation $\v\nu$ & $H$ (w.r.t.\ $\delta\v x$) & $R$ \\
+\midrule
+GPS position (5 Hz) & $\v z_p-\hatt{\v p}$ & $[I_3\ 0_{3\times13}]$ & $\operatorname{diag}(\sigma_p^2)$ \\
+GPS velocity (5 Hz) & $\v z_v-\hatt{\v v}$ & $[0_3\ I_3\ 0_{3\times10}]$ & $\operatorname{diag}(\sigma_v^2)$ \\
+Baro (50 Hz) & $z_b-(-\hatt p_D+\hatt b_b)$ & $[0\ 0\ {-1}\ \ 0_{1\times12}\ \ 1]$ & $\sigma_b^2$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\cref{Hp, Hv, Hb}{l.\,167--169; calls at l.\,176--186}
+
+\noindent The three updates are applied one after another in that order. Each one:
+\begin{enumerate}
+\item \textbf{Innovation covariance and gate:} $S=HPH^T+R$, \quad NIS $=\v\nu^TS^{-1}\v\nu$. Reject the measurement if NIS exceeds $\chi^2_{0.99}$: 11.34 for 3 dof, 6.63 for 1 dof. \cref{S_, nis}{l.\,368--371}
+\item \textbf{Gain and correction:} $K=PH^TS^{-1}$ (computed with \code{/}, no explicit inverse), $\delta\hatt{\v x}=K\v\nu$. \cref{K}{l.\,372--373}
+\item \textbf{Covariance (Joseph form):} $P^+=(I-KH)P(I-KH)^T+KRK^T$. \cref{P}{l.\,374--375}
+\item \textbf{Inject into the nominal state:}
+$\hatt{\v p}\mathrel{+}=\delta\v p$, $\hatt{\v v}\mathrel{+}=\delta\v v$, $\hatt q\leftarrow\hatt q\otimes\operatorname{Exp}(\delta\v\theta)$, and the three biases $\mathrel{+}=$ their corrections. \cref{injection}{l.\,377--382}
+\item \textbf{Reset} the error to zero and rotate $P$ to match:
+$G=\operatorname{blkdiag}(I,I,\ I-\tfrac12\sk{\delta\v\theta},\ I,I,1)$, \quad $P\leftarrow GP^+G^T$. \cref{G}{l.\,384--386}
+\end{enumerate}
+
+\paragraph{Observability notes.}
+\begin{itemize}
+\item There is no magnetometer, so \textbf{yaw} is corrected only through the $-\Q{N/B}\sk{\hatt{\v a}}$ term, i.e.\ when GPS sees a horizontal acceleration. In hover its uncertainty grows.
+\item The \textbf{baro bias} is observable only because GPS also measures $p_D$. With standalone GPS ($\sigma_D\approx3$ m) it converges slowly. The baro carries the short-term height.
+\item Horizontal accel bias and tilt are coupled. The two separate only when the vehicle maneuvers.
+\end{itemize}
+
+%===========================================================================
+\section{Initialization (still on the ground)}
+%===========================================================================
+\cref{initialization}{EK l.\,132--155; closed loop: \file{main_motorf_robust.m} l.\,220--235}
+
+\noindent Average the window $t\le t_\text{init}$ (1 s here; 2 s pre-arm in the closed-loop sim), with bars denoting averages:
+\[
+\phi_0=\operatorname{atan2}(-\bar a_y,-\bar a_z),\qquad
+\theta_0=\operatorname{atan2}\big(\bar a_x,\sqrt{\bar a_y^2+\bar a_z^2}\big)
+\]
+and $\psi_0$ is assumed, since there is no magnetometer (the sim adds a $5^\circ$ error).
+
+\[
+\hatt{\v b}_g=\bar{\v\omega}_m,\quad \hatt{\v b}_a=0,\quad \hatt{\v v}=0,\quad
+\hatt p_{N,E}=\bar{\v z}_{p,NE},\quad \hatt p_D=-\bar z_b,\quad \hatt b_b=0
+\]
+The baro is zeroed at arm, so it defines the height reference.
+\[
+P_0=\operatorname{diag}\big(\sigma_{p,N}^2,\ \sigma_{p,E}^2,\ 0.2^2,\ \ 0.05^2 I_3,\ \ (2^\circ,2^\circ,10^\circ)^2,\ \ (0.1^\circ\text{/s})^2I_3,\ \ 0.2^2I_3,\ \ 0.1^2\big)
+\]
+\cref{x.P}{l.\,149--155}
+
+%===========================================================================
+\section{Truth from the mission CSV}
+%===========================================================================
+\cref{truth}{EK l.\,70--114}
+
+\noindent \file{mission_acceleration_attitude.csv}, 100 Hz, 200 s, columns $t,\ \v a^N,\ \phi,\theta,\psi$ (deg).
+\begin{enumerate}
+\item Attitude: Euler $\to\Q{N/B}\to q_k$, flipping sign where needed to keep the quaternion continuous.
+\item Body rates consistent with the filter's update: $\v\omega_k=\operatorname{Log}(q_k^*\otimes q_{k+1})/\Delta t$. \cref{wT}{l.\,84--88}
+\item Position and velocity by zero-order-hold integration of $\v a^N$. \textbf{Ground contact:} once the vehicle has been airborne and $p_D$ reaches 0 again, $\v v$ is set to 0 and stays there. The CSV leaves 0.026 m/s of descent at touchdown ($t=122.69$ s); without this step the vehicle sinks about 2 m by $t=200$ s. \cref{aT}{l.\,91--105}
+\item Specific force: $\v f^B_k=\Q{N/B}(q_{\text{mid},k})^T(\v a^N_k-\v g^N)$. \cref{fT}{l.\,108--114}
+\end{enumerate}
+With zero sensor noise, the filter reproduces this truth exactly.
+
+%===========================================================================
+\section{Output to the controller}
+%===========================================================================
+\cref{EST.x12}{EK l.\,194; 15-state: \file{eskf/eskf_to_controller_state.m}}
+\[
+\v x_{12}=\big[\hatt{\v p}^N;\ \ (\phi,\theta,\psi)(\hatt q);\ \ \Q{N/B}^T\hatt{\v v}^N;\ \ \v\omega_m-\hatt{\v b}_g\big]
+=[x_E\ y_E\ z_E\ \phi\ \theta\ \psi\ u_B\ v_B\ w_B\ p\ q\ r]^T
+\]
+This matches \file{var(1:12)} in \file{ClosedLoopController.m}. It is written to \file{eskf_estimate.csv} (l.\,274--282).
+
+%===========================================================================
+\section{Closed loop: \texttt{motorf\_robust}}
+%===========================================================================
+Uses the 15-state \file{eskf/} functions (\file{main_motorf_robust.m} adds the folder at l.\,50).
+\begin{itemize}
+\item Cases: \code{CASES.eskf = 'pvt'|'rtk'} (l.\,116). Settings: \code{EK.*} (l.\,106--112).
+\item Each 4 ms step $k$: predict with the IMU sample from step $k{-}1$ (l.\,243), apply the GPS update every 0.2 s (l.\,248), form $\v x_{12}$, then pass it to the controller as \code{meas_noise} $=\hatt{\v x}_{12}-\v x_{12}$ (l.\,251--253). \file{RobustClosedLoopEOM.m} l.\,42 adds it back: $\v x_m=\v x+(\hatt{\v x}-\v x)=\hatt{\v x}$.
+\item Accelerometer truth comes from the plant derivative: $\v f^B=\dot{\v v}_B+\v\omega\times\v v_B-\v g^B$ (l.\,266--268).
+\item The estimate is held over each RK4 step, the same way the existing noise case holds its noise.
+\end{itemize}
+
+%===========================================================================
+\section{Consistency checks}
+%===========================================================================
+\begin{itemize}
+\item NEES $=\delta\v x^TP^{-1}\delta\v x$ with the \emph{true} error; ideal mean $=\dim\delta\v x$ (16, or 15). \cref{EST.nees}{EK l.\,193}
+\item NIS $=\v\nu^TS^{-1}\v\nu$; ideal mean = measurement dimension (3 GPS, 1 baro).
+\item Attitude error for scoring: $\delta\v\theta=\operatorname{Log}(\hatt q^*\otimes q_\text{true})$ (l.\,189).
+\item Plots: errors with $\pm3\sigma$, NEES, NIS (l.\,212--272).
+\end{itemize}
+
+%===========================================================================
+\section{Results (Oct.~29, 2026)}
+%===========================================================================
+\paragraph{Open loop, \texttt{Extended\_Kalman\_filter\_quadrotor.m}, mission CSV.} (RMS for $t\ge6$ s):
+\begin{center}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcccccc}
+\toprule
+GPS & pos N/E/D [m] & max $|\delta h|$ [m] & vel [m/s] & roll/pitch/yaw [deg] & NEES (16) & NIS p/v/b \\
+\midrule
+standalone + baro & 0.11 / 0.08 / 0.10 & 0.23 & $\approx$0.02 & 0.25 / 0.36 / 1.29 & 11.2 & 3.1 / 2.8 / 1.0 \\
+RTK + baro & 0.010 / 0.009 / 0.013 & 0.05 & $\approx$0.01 & 0.46 / 0.88 / 1.15 & 14.9 & 3.1 / 2.8 / 1.0 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Closed loop, \texttt{main\_motorf\_robust.m}.} (15-state, no baro, wind 3 m/s + Dryden gusts):
+\begin{center}
+\small
+\begin{tabular}{lcccc}
+\toprule
+Case & max $z$ err [m] & max $xy$ err [m] & peak $f_i$ [N] & sat.\ [\%] \\
+\midrule
+Wind + gusts (truth) & 0.001 & 0.55 & 6.4 & 0 \\
+Wind + gusts + noise & 0.25 & 0.80 & 15.3 & 19 \\
+Wind + gusts + ESKF (standalone) & 0.58 & 0.79 & 15.4 & 15 \\
+Wind + gusts + ESKF (RTK) & 0.05 & 0.57 & 11.9 & 1.7 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+%===========================================================================
+\section{Assumptions and open items}
+%===========================================================================
+\begin{itemize}
+\item \textbf{Bias random walks} $\sigma_{bg},\sigma_{ba},\sigma_{bb}$ and the $\times10$ / $\times3$ vibration factors are assumed $\to$ fit from a stationary Pixhawk log and a flight log.
+\item \textbf{GPS noise is modeled as white.} Real standalone GNSS error wanders over minutes, so the standalone results are optimistic.
+\item \textbf{Pixhawk 6X:} enter its IMU and baro specs in \code{sensor_specs} (needs the board revision).
+\item \textbf{Magnetometer} (in the H-RTK unit) not used yet; adding it would fix yaw drift in hover.
+\item \textbf{Closed loop:} switch it to the 16-state baro version, and low-pass the gyro before the controller's D-terms. The raw 250 Hz gyro noise is what drives the motor thrust spikes.
+\item Not modeled: GPS antenna lever arm and latency, baro ground effect, IMU sample-time jitter (use measured $\Delta t$ on hardware).
+\end{itemize}
+
+\paragraph{Sources.}
+TDK ICM-42688-P datasheet DS-000347; TE MS5611-01BA03 datasheet; u-blox ZED-F9P datasheet UBX-21023276;
+Holybro H-RTK F9P specification; PX4 Pixhawk 6C hardware page.
+
+\end{document}
