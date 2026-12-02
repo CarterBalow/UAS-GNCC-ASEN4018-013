@@ -1,0 +1,4 @@
+design,herr_max_m,herr_rms_m,zerr_max_m,zerr_rms_m,err3_max_m,xtrack_max_m,xtrack_still_air_max_m,final_ex_m,final_ey_m,final_ez_m
+Body Tilt,0.00203,0.00125,0.00032,0.00008,0.00203,0.17962,0.17867,-0.00137,-0.00103,0.00008
+Thrust Vec (Common),0.00838,0.00509,0.00001,0.00000,0.00838,0.32007,0.32091,-0.00007,0.00509,-0.00000
+Thrust Vec (Separate),0.00837,0.00507,0.00002,0.00000,0.00837,0.32006,0.32090,-0.00007,0.00507,-0.00000

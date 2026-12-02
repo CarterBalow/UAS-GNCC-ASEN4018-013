@@ -1,0 +1,8 @@
+% ---- BODY TILT (tuned 2026-10-27) ----
+GB.kpx_pos = 0.8235;  GB.kpu = 1.631;  GB.kiu = 0.2388;
+GB.kpy_pos = 0.8235;  GB.kpv = 1.631;  GB.kiv = 0.2388;
+GB.kpz_pos = 17.76;  GB.kpw = 25;  GB.kiw = 46.7;
+% ---- THRUST VEC (tuned 2026-10-27) ----
+GT.kpx_pos = 0.612;  GT.kpu = 1.343;  GT.kiu = 0.04702;
+GT.kpy_pos = 0.612;  GT.kpv = 1.343;  GT.kiv = 0.04702;
+GT.kpz_pos = 21.13;  GT.kpw = 50;  GT.kiw = 50;
