@@ -68,13 +68,12 @@ All `%#codegen` functions can be used directly in MATLAB Function blocks.
 
 ## Power simulation (`power/`)
 
-The planned mission is flown through a closed-loop quadrotor simulation: velocity command → body-tilt cascade controller → motor mixer → motor saturation and lag → nonlinear EOM with wind, gust and drag (RK4, 250 Hz). Four cases are set in `cfg.cases`: ideal; wind + gusts; wind + gusts + ESKF with standalone GPS; wind + gusts + ESKF with RTK GPS. In the ESKF cases the controller sees the estimate of a 16-state error-state Kalman filter (`common/eskf16/` at the repo root, from the D&C team) driven by simulated IMU, baro and GPS. Motor forces are then converted to electrical power.
+The planned mission is flown through a closed-loop quadrotor simulation: velocity command → D&C's body-tilt cascade controller (`dynamics_control/quadrotor_gnc_2/control/ClosedLoopController.m`, with D&C's tuned gains from `run_all_designs.m`) → motor mixer → motor saturation and lag → nonlinear EOM with wind, gust and drag (RK4, 250 Hz). Four cases are set in `cfg.cases`: ideal; wind + gusts; wind + gusts + ESKF with standalone GPS; wind + gusts + ESKF with RTK GPS. In the ESKF cases the controller sees the estimate of a 16-state error-state Kalman filter (`common/eskf16/` at the repo root, from the D&C team) driven by simulated IMU, baro and GPS. Motor forces are then converted to electrical power.
 
 | File | Purpose |
 |---|---|
 | `power_sim.m` | Driver: `results = power_sim(cfg)`. Prints force, estimate-error and power tables; writes figures and a CSV to `power/figures/`. |
-| `closed_loop_eom.m` | One state derivative: mission tracking, controller, mixer, motor lag, plant. |
-| `closed_loop_controller.m` | Velocity PI → tilt and thrust → attitude PID. |
+| `closed_loop_eom.m` | One state derivative: mission tracking, D&C controller, mixer, motor lag, plant. |
 | `compute_motor_forces.m` | Mixer: thrust and moments → f1 through f4. |
 | `quadrotor_eom.m` | 12-state nonlinear EOM with air-relative drag and a center-of-pressure moment. |
 | `dryden_gusts.m` | MIL-F-8785C low-altitude Dryden turbulence in NED. |

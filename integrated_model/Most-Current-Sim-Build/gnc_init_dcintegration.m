@@ -27,10 +27,17 @@ cfg.nu = gnVehicle.nu;             % translational drag coeff
 cfg.mu = gnVehicle.mu;             % rotational drag coeff
 cfg.f_max = gnVehicle.f_max;       % N per motor
 clear gnVehicle
-% ---- D&C velocity-loop gains (placeholders; replace with the chosen design values) ----
-cfg.kpu = 3.0;  cfg.kiu = 0.5;   % x velocity PI
-cfg.kpv = 3.0;  cfg.kiv = 0.5;   % y velocity PI
-cfg.kpw = 4.0;  cfg.kiw = 1.0;   % z velocity PI
+% ---- D&C velocity-loop gains: D&C's tuned body-tilt gains (GB block of
+% dynamics_control/quadrotor_gnc_2/run_all_designs.m), the same ones the D&C
+% robust sim and the G&N power sim fly. The attitude loop inside the
+% DCController block still uses its own built-in pole placement.
+gnDCDir = fullfile(gnRepoRoot,'dynamics_control','quadrotor_gnc_2');
+addpath(fullfile(gnDCDir,'analysis'));
+gnDC = LoadRunAllSettings(gnDCDir);
+cfg.kpu = gnDC.GB.kpu;  cfg.kiu = gnDC.GB.kiu;   % x velocity PI
+cfg.kpv = gnDC.GB.kpv;  cfg.kiv = gnDC.GB.kiv;   % y velocity PI
+cfg.kpw = gnDC.GB.kpw;  cfg.kiw = gnDC.GB.kiw;   % z velocity PI
+clear gnDCDir gnDC
 
 assert(cfg.altitude>0 && cfg.altitude<=cfg.hMax);
 assert(cfg.vNom>0 && cfg.vNom<=cfg.vMax);

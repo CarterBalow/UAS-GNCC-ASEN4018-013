@@ -80,36 +80,11 @@ cfg.navTs    = 0.02;                 % s, navigation step
 cfg.animTs   = 0.1;                  % s, animation step
 cfg.stopTime = 600;                  % s, Simulink stop time
 
-%% Outer loop (power sim): position -> velocity PI, per axis
-% Interim gains from pole placement. Vertical gains chosen to stay stable with the motor lag.
-cfg.ctrl.kpx_pos = 0.9525;
-cfg.ctrl.kpu = 1.7295;
-cfg.ctrl.kiu = 0.23876;
-cfg.ctrl.kpy_pos = 0.9525;
-cfg.ctrl.kpv = 1.7295;
-cfg.ctrl.kiv = 0.23876;
-cfg.ctrl.kpz_pos = 4.441;
-cfg.ctrl.kpw = 9.992;
-cfg.ctrl.kiw = 2.064;
-cfg.ctrl.v_cap   = 1.0;              % m/s, velocity command limit
+%% Controller (power sim)
+% The power sim flies D&C's body-tilt controller (dynamics_control/quadrotor_gnc_2/
+% control/ClosedLoopController.m) with D&C's tuned gains and speed caps, read from
+% the GB block of dynamics_control/quadrotor_gnc_2/run_all_designs.m. Retune there.
 cfg.ctrl.acc_ff  = true;             % feed the mission acceleration forward
-
-%% Inner loop (power sim): roll/pitch PID by pole placement with the motor lag
-% tau*I*s^4 + I*s^3 + kd*s^2 + kp*s + ki = 0, so the poles must sum to -1/tau_m.
-cfg.att.poles = [-7+7i, -7-7i, -7, -4];   % rad/s
-assert(abs(real(sum(cfg.att.poles)) + 1/cfg.motor.tau_m) < 1e-6, ...
-       'cfg.att.poles must sum to -1/tau_m = %.1f', -1/cfg.motor.tau_m);
-c_att = real(poly(cfg.att.poles));
-g_r = cfg.motor.tau_m*cfg.drone.Ix*c_att(3:5);
-g_p = cfg.motor.tau_m*cfg.drone.Iy*c_att(3:5);
-cfg.att.kd_roll  = g_r(1);
-cfg.att.kp_roll  = g_r(2);
-cfg.att.ki_roll  = g_r(3);
-cfg.att.kd_pitch = g_p(1);
-cfg.att.kp_pitch = g_p(2);
-cfg.att.ki_pitch = g_p(3);
-cfg.att.Tpsi     = [0.5 0.2];        % s, yaw-hold time constants
-cfg.att.tilt_lim = deg2rad(30);      % rad, tilt command limit
 
 %% Power and battery
 cfg.power.xlsx = fullfile(fileparts(mfilename('fullpath')), 'power', 'Weight and Power.xlsx');

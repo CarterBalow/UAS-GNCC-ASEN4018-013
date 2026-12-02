@@ -1,7 +1,7 @@
 function results = power_sim(cfg)
 %POWER_SIM  Closed-loop mission simulation -> motor thrust, electrical power, battery use.
 %   cfg from mission_params (default). Each case in cfg.cases flies the same planned mission:
-%   mission reference -> velocity command -> closed_loop_controller -> mixer ->
+%   mission reference -> velocity command -> D&C ClosedLoopController -> mixer ->
 %   motor saturation + lag -> quadrotor_eom with wind/gust drag, RK4 at cfg.psim.dt.
 %   ESKF cases ('pvt'/'rtk') feed the controller the eskf16 estimate from simulated
 %   IMU, baro and GPS. Power: P = P_hover*(f/f_hover)^n per motor, fit to the
@@ -24,14 +24,17 @@ function results = power_sim(cfg)
     P.tau_m = cfg.motor.tau_m;
     P.nu = 0.5*cfg.aero.rho*cfg.aero.Cd*cfg.aero.area;    % N/(m/s)^2
     P.r_cp = cfg.aero.r_cp;
-    P.att = cfg.att;
 
-    C = cfg.ctrl;
-    G.kp_pos = [C.kpx_pos; C.kpy_pos; C.kpz_pos];
-    G.kp_vel = [C.kpu; C.kpv; C.kpw];
-    G.ki_vel = [C.kiu; C.kiv; C.kiw];
-    G.v_cap_mps = C.v_cap;
-    G.acc_ff = C.acc_ff;
+    % Controller: D&C's body-tilt cascade (dynamics_control/quadrotor_gnc_2/control/
+    % ClosedLoopController.m) with D&C's tuned gains and speed caps (the GB block in
+    % run_all_designs.m), flown in 'velocity' mode like D&C's motorf_robust.
+    dc_dir = fullfile(fileparts(fileparts(this_dir)), 'dynamics_control', 'quadrotor_gnc_2');
+    addpath(fullfile(dc_dir, 'control'), fullfile(dc_dir, 'analysis'));
+    S_dc = LoadRunAllSettings(dc_dir);
+    G = S_dc.GB;
+    G.x_mode = 'velocity';  G.y_mode = 'velocity';  G.z_mode = 'velocity';
+    G.psi = 0;                                            % yaw held North
+    G.acc_ff = cfg.ctrl.acc_ff;
 
     W = cfg.wind;
     W.h = cfg.altitude;
