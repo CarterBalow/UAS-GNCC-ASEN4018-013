@@ -85,11 +85,12 @@ cfg.stopTime = 600;                  % s, Simulink stop time
 % Both fly D&C's body-tilt controller (dynamics_control/quadrotor_gnc_2/control/
 % ClosedLoopController.m) with D&C's tuned gains, read from the GB block of
 % dynamics_control/quadrotor_gnc_2/run_all_designs.m. Retune there.
-cfg.ctrl.v_cap   = 0.5;              % m/s, velocity-command cap (room above vNom to correct drift)
+cfg.ctrl.v_cap   = 0.5;              % m/s, velocity-command cap (room above vNom = 0.45 to correct along-track lag)
 cfg.ctrl.acc_ff  = true;             % feed the mission acceleration forward
 
 %% Power and battery
 cfg.power.xlsx = fullfile(fileparts(mfilename('fullpath')), 'power', 'Weight and Power.xlsx');
+cfg.power.avionics_W = 27.5;          % W, avionics draw (UAS-VSYS-9.2 supply; replaces the sheet's 20 W)
 cfg.battery.capacity_mAh = 15000;    % mAh, rated capacity
 cfg.battery.cells        = 6;        % series cells (6S)
 cfg.battery.V_cell       = 3.7;      % V, nominal per cell (constant-voltage model)

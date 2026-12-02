@@ -77,7 +77,7 @@ function generate_all_figures(mode)
     files = dir(fullfile(repo, 'figures', '**', '*.*'));
     files = files(~[files.isdir]);
     for i = 1:numel(files)
-        if files(i).datenum < t_start && ~strcmpi(files(i).name, 'README.md')
+        if files(i).datenum < t_start - 2/86400 && ~strcmpi(files(i).name, 'README.md')   % dir() times are whole seconds
             stale{end+1} = strrep(fullfile(files(i).folder, files(i).name), [repo filesep], ''); %#ok<AGROW>
         end
     end

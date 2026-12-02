@@ -169,6 +169,9 @@ for c = 1:numel(results)
     fprintf('  mean NEES = %.1f (ideal 16), mean NIS GPS pos/vel = %.2f / %.2f (ideal 3), baro = %.2f (ideal 1)\n', ...
             E.nees_mean, mean(E.nis_p, 'omitnan'), mean(E.nis_v, 'omitnan'), mean(E.nis_b, 'omitnan'));
     fprintf('  max |altitude error| = %.3f m\n', max(abs(E.err(t >= 5, 3))));
+    Es = E.err(t >= 5, :);
+    fprintf('  max |error| (t >= 5 s): pos N/E/D %.3f %.3f %.3f m | vel N/E/D %.3f %.3f %.3f m/s | att %.2f %.2f %.2f deg\n', ...
+            max(abs(Es(:, 1:3))), max(abs(Es(:, 4:6))), rad2deg(max(abs(Es(:, 7:9)))));
 end
 fprintf('\n(df = f_i minus the mean of the four motors at that instant;\n');
 fprintf(' along = error along the mission direction, xtrk = across it, lag = mean time behind)\n');

@@ -53,6 +53,12 @@ wp_plan = [wp(:, 1:n), home_ne_m];             % with the return leg
 typ_plan = [typ(1:n), 4];
 
 [t_s, p, v, a, stg] = sample_mission(mission, dt_s);
+
+% Store the plan as CSV (UAS-GNCC-12.5): planner corners, smoothed waypoints for avionics, sampled reference
+wp_kind = {'start', 'transit', 'lane', 'connector'};
+wp_label = [{'home_ground', 'home_air'}, wp_kind(typ(2:n) + 1), {'home_air', 'home_ground'}];
+write_mission_csv(fullfile(fileparts(fileparts(mfilename('fullpath'))), 'figures', '1_mission_planning'), ...
+                  wp_ned_m, wp_label, t_s, p, v, a, stg, mission.psi);
 T_end_s = t_s(end);
 t_stage_s = [arrayfun(@(s) t_s(find(stg == s, 1)), 1:5), T_end_s];
 fprintf(['status %d | %d lanes | %d cells | heading %.1f deg | start %.2f m from area | %d transits outside\n' ...

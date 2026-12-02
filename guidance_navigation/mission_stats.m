@@ -31,6 +31,8 @@ T_seen_s = T_search_s;
 T_mission_s = T_search_s;
 T_mission_mk_s = T_search_s;
 n_lanes = T_search_s;
+cov_pct = T_search_s;
+cov_margin_m = T_search_s;
 cfgs = cell(n_plan, 1);
 
 for i = 1:n_plan
@@ -49,6 +51,10 @@ for i = 1:n_plan
     T_search_mk_s(i) = m1.T(3);
     T_mission_mk_s(i) = sum(m1.T);
     T_seen_s(i) = m1.halt.t0;                   % Inf: marker never in view
+    [~, p0, ~, ~, s0] = sample_mission(m0, cfg.ctrlTs);   % coverage of the planned search track
+    cv = coverage_check(cfg.aoiPoly, p0(1:2, s0 == 3), cfg.cameraFootprintWidth/2, cfg.cameraFootprintLength/2, m0.psi);
+    cov_pct(i) = cv.pct;
+    cov_margin_m(i) = cv.margin_m;              % tracking error tolerated before a gap opens
 end
 
 seen = isfinite(T_seen_s);
@@ -63,6 +69,8 @@ print_stat('  marker search minus hover', T_search_mk_s(seen) - base.marker.hove
 print_stat('mission time, full search', T_mission_s, 's');
 print_stat('mission time, marker found', T_mission_mk_s(seen), 's');
 fprintf('marker never seen           : %d of %d\n', sum(~seen), n_plan);
+fprintf('AOI coverage                : min %.2f%% (%d of %d at 100%%)\n', min(cov_pct), sum(cov_pct >= 100 - 1e-9), n_plan);
+fprintf('drift before a coverage gap : worst %.3f m (mean %.3f m)\n', min(cov_margin_m), mean(cov_margin_m));
 
 %% Tracking error (closed-loop sim, every case in mission_params)
 if n_pow > 0
@@ -70,6 +78,14 @@ if n_pow > 0
     e_line_m = nan(n_pow, nc);
     e_curve_m = e_line_m;
     e_all_m = e_line_m;
+    e_z_m = e_line_m;          % max vertical tracking error
+    v_axis_mps = nan(n_pow, nc, 3);  % max |v_N|, |v_E|, |v_D|
+    v_mag_mps = e_line_m;      % max speed magnitude
+    e_3d_m = e_line_m;         % max 3-D tracking error, whole flight
+    e_land_m = e_line_m;       % horizontal error at touchdown
+    alt_m = e_line_m;          % max altitude
+    E_Wh = e_line_m;           % mission energy
+    T_run_s = e_line_m;        % simulated mission length
     fprintf('\nClosed-loop runs: ');
 
     for i = 1:n_pow
@@ -95,6 +111,17 @@ if n_pow > 0
             e_line_m(i, c) = max(e_m(moving & kk < kap_line));
             e_curve_m(i, c) = max(e_m(moving & kk > kap_curve));
             e_all_m(i, c) = max(e_m);
+            X = R(c).X;
+            e_z_m(i, c) = max(abs(X(:, 3) - R(c).p_ref_m(:, 3)));
+            vN = zeros(size(X, 1), 3);
+            for k = 1:size(X, 1), vN(k, :) = (eskf16_euler2dcm(X(k, 4:6).')*X(k, 7:9).').'; end
+            v_axis_mps(i, c, :) = max(abs(vN), [], 1);
+            v_mag_mps(i, c) = max(vecnorm(vN, 2, 2));
+            e_3d_m(i, c) = max(vecnorm(X(:, 1:3) - R(c).p_ref_m(:, 1:3), 2, 2));
+            e_land_m(i, c) = norm(X(end, 1:2) - R(c).p_ref_m(end, 1:2));   % horizontal miss at touchdown
+            alt_m(i, c) = max(-X(:, 3));
+            E_Wh(i, c) = R(c).E_Wh(end);
+            T_run_s(i, c) = t_s(end);
         end
 
         fprintf('%d ', i);
@@ -115,6 +142,22 @@ if n_pow > 0
                 mean(e_line_m(:, c)), std(e_line_m(:, c)), mean(e_curve_m(:, c)), std(e_curve_m(:, c)), ...
                 mean(e_all_m(:, c)), std(e_all_m(:, c)));
     end
+
+    fprintf('\n=== Worst case over the %d closed-loop runs (max of the per-run values) ===\n', n_pow);
+    fprintf('%-28s %9s %9s %9s %9s %9s %21s %7s %8s %9s\n', 'case', 'straight', 'curve', 'vertical', '3-D all', 'landing', ...
+            'max |vN| |vE| |vD|', '|v|', 'alt', 'energy');
+    fprintf('%-28s %9s %9s %9s %9s %9s %21s %7s %8s %9s\n', '', '[m]', '[m]', '[m]', '[m]', '[m]', '[m/s]', '[m/s]', '[m]', '[Wh]');
+    for c = 1:nc
+        fprintf('%-28s %9.3f %9.3f %9.3f %9.3f %9.3f %6.3f %6.3f %6.3f %7.3f %8.3f %9.2f\n', base.cases(c).name, ...
+                max(e_line_m(:, c)), max(e_curve_m(:, c)), max(e_z_m(:, c)), max(e_3d_m(:, c)), max(e_land_m(:, c)), ...
+                squeeze(max(v_axis_mps(:, c, :), [], 1)), max(v_mag_mps(:, c)), max(alt_m(:, c)), max(E_Wh(:, c)));
+    end
+    [~, iw] = max(e_line_m(:, nc));
+    fprintf('Worst straight-path run for "%s": AOI %d (%.3f m); median over runs %.3f m\n', base.cases(nc).name, iw, ...
+            e_line_m(iw, nc), median(e_line_m(:, nc)));
+    P_avg_W = max(E_Wh(:)./T_run_s(:))*3600;
+    fprintf('Longest planned mission (%.1f s) at the highest average power (%.0f W): %.1f Wh\n', ...
+            max(T_mission_s), P_avg_W, max(T_mission_s)*P_avg_W/3600);
 end
 
 function print_stat(label, x, unit)

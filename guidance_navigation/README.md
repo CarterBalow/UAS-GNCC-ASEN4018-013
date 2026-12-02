@@ -62,6 +62,7 @@ At run time (MATLAB loop or Simulink):
 | `marker_halt.m` | Marker scenario: stop when the marker enters the camera footprint, fly above it, hover, return home. |
 | `coverage_check.m` | Fraction of the AOI seen by the camera footprint along a track, and the worst-case margin before a gap opens. |
 | `sample_mission.m` | Samples the mission reference from takeoff to landed. |
+| `write_mission_csv.m` | Saves the plan as CSV (UAS-GNCC-12.5) to `figures/1_mission_planning/`. Called by `run_mission`. `mission_plan_smoothed_waypoints.csv` is the file for avionics: the smoothed path thinned to the fewest points within 2 cm of it, in local NED from the takeoff point (PX4 offboard frame), with planned arrival time, velocity feed-forward, leg speed, yaw (rad), hold time and distance flown. `mission_plan_waypoints.csv` holds the planner corners (not smoothed); `mission_plan_trajectory.csv` the reference at every controller step. |
 | `random_aoi.m`, `random_marker.m`, `poly_dist.m` | Random AOI and marker placement for `run_mission` and `mission_stats`. |
 
 All `%#codegen` functions can be used directly in MATLAB Function blocks.

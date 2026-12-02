@@ -74,6 +74,9 @@ function results = power_sim(cfg)
     PW.P_hover_W = row(4)/4;
     PW.n = log(row(5)/row(4))/log(row(3)/row(2));
     PW.avionics_W = sheet{2, 2};
+    if isfield(cfg, 'power') && isfield(cfg.power, 'avionics_W')
+        PW.avionics_W = cfg.power.avionics_W;       % mission_params value overrides the sheet
+    end
     PW.V_nom_V = cfg.battery.cells*cfg.battery.V_cell;
     PW.Q_mAh = cfg.battery.capacity_mAh;
     PW.usable = cfg.battery.usable;
