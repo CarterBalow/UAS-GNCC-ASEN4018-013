@@ -40,6 +40,7 @@ function results = power_sim(cfg)
     ref0.psi = 0;                                         % yaw held North
     ref0.u_max = cfg.ctrl.v_cap;  ref0.v_max = cfg.ctrl.v_cap;  ref0.w_max = cfg.ctrl.v_cap;
     ref0.acc_ff = cfg.ctrl.acc_ff;
+    ref0.progress = cfg.ctrl.progress;  ref0.speed_cap = cfg.ctrl.v_cap;
     ic = cfg.psim.plot_case;
 
     %% Mission reference: D&C's LoadMission 'gn', planned from this cfg
@@ -85,20 +86,26 @@ function results = power_sim(cfg)
     %% Fly every case: SimulateMission.m (the same simulation as D&C's main_motorf_robust)
     SIM.dt = cfg.psim.dt;
     SIM.t_end = cfg.psim.t_end;
-    [sim_res, sim_info] = SimulateMission(P, ref0, Md, t_mis_end, cfg.wind, cfg.noise, cfg.eskf, cfg.cases, SIM);
-    t_s = sim_info.t;
-    stg = interp1(M.t_s, M.stage, min(t_s, M.t_s(end)), 'previous');
-    stg(t_s > M.t_s(end)) = 6;
+    sim_res = SimulateMission(P, ref0, Md, t_mis_end, cfg.wind, cfg.noise, cfg.eskf, cfg.cases, SIM);
     f_hover_N = P.m*P.g/4;
 
     %% Results in G&N form + power and battery
+    % Each case has its own time grid (the reference can run behind the clock: cfg.ctrl.progress);
+    % the mission stage at each step follows the reference time tau.
     results = struct([]);
 
     for c = 1:numel(sim_res)
         S = sim_res(c);
+        t_s = S.t;
+        stg = interp1(M.t_s, M.stage, min(S.tau, M.t_s(end)), 'previous');
+        stg(S.tau > M.t_s(end)) = 6;
         R = struct();
         R.name = S.name;
-        R.t_s = S.t;
+        R.t_s = t_s;
+        R.tau_s = S.tau;                                    % reference (mission) time
+        R.stage = stg;
+        R.slip_s = S.slip_s;                                % s, mission finished this much late
+        R.xtrack_m = S.xtrack;                              % m, error across the path direction
         R.X = [S.X(:, 1:12), S.X(:, 19:23), S.X(:, 24:27)];   % [x12; 5 integrals; 4 motor thrusts]
         R.f_N = S.Fa;
         R.f_cmd_N = S.Fcmd;
@@ -150,9 +157,8 @@ function results = power_sim(cfg)
 
     fprintf('\n(df = f_i minus the mean of the four motors at that instant)\n');
 
-    sel = t_s >= 5;                                         % skip filter convergence
     for c = 1:numel(results)
-        E = results(c).est_err(sel, :);
+        E = results(c).est_err(results(c).t_s >= 5, :);     % skip filter convergence
         if ~any(E(:))
             continue
         end
@@ -167,14 +173,14 @@ function results = power_sim(cfg)
             PW.AUW_kg, row(2), row(4), PW.avionics_W, PW.n);
     fprintf('Battery %.0f mAh %dS (%.1f V nominal) = %.0f Wh, %.0f Wh usable (%.0f%%) | mission %.1f s\n\n', ...
             PW.Q_mAh, cfg.battery.cells, PW.V_nom_V, PW.Q_mAh/1000*PW.V_nom_V, PW.E_batt_Wh, 100*PW.usable, M.t_s(end));
-    fprintf('%-24s %8s %8s %8s %8s %9s %9s\n', 'Case', 'avg', 'peak', 'energy', 'used', 'left', 'endurance');
-    fprintf('%-24s %8s %8s %8s %8s %9s %9s\n', '', '[W]', '[W]', '[Wh]', '[mAh]', '[mAh]', '[min]');
+    fprintf('%-24s %8s %8s %8s %8s %9s %9s %7s\n', 'Case', 'avg', 'peak', 'energy', 'used', 'left', 'endurance', 'slip');
+    fprintf('%-24s %8s %8s %8s %8s %9s %9s %7s\n', '', '[W]', '[W]', '[Wh]', '[mAh]', '[mAh]', '[min]', '[s]');
 
     for c = 1:numel(results)
         R = results(c);
-        P_avg_W = R.E_Wh(end)*3600/t_s(end);
-        fprintf('%-24s %8.1f %8.1f %8.2f %8.0f %9.0f %9.1f\n', R.name, P_avg_W, max(R.P_W), R.E_Wh(end), ...
-                R.Q_used_mAh(end), R.Q_rem_mAh(end), 60*PW.E_batt_Wh/P_avg_W);
+        P_avg_W = R.E_Wh(end)*3600/R.t_s(end);
+        fprintf('%-24s %8.1f %8.1f %8.2f %8.0f %9.0f %9.1f %7.1f\n', R.name, P_avg_W, max(R.P_W), R.E_Wh(end), ...
+                R.Q_used_mAh(end), R.Q_rem_mAh(end), 60*PW.E_batt_Wh/P_avg_W, R.slip_s);
     end
 
     fprintf('\nEnergy by stage [Wh] (%s):\n', results(ic).name);
@@ -196,8 +202,8 @@ function results = power_sim(cfg)
 
     save_png = cfg.run.save_figs;
     plot_motor_forces(results, ic, P, fig_dir, save_png);
-    plot_mission_power(results, ic, M, stg, PW, fig_dir, save_png);
-    plot_mission_tw(results, ic, M, stg, P, fig_dir, save_png);
+    plot_mission_power(results, ic, M, results(ic).stage, PW, fig_dir, save_png);
+    plot_mission_tw(results, ic, M, results(ic).stage, P, fig_dir, save_png);
 
     if cfg.run.noise_figs
         for c = 1:numel(results)

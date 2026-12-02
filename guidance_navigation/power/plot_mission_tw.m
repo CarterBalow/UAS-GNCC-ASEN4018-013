@@ -3,8 +3,10 @@ function plot_mission_tw(results, ic, M, stg, P, fig_dir, save_png)
 %   Panels: total T/W = sum(f)/(mg), all cases | per-motor f/(mg/4), case ic |
 %   headroom on the most-loaded motor, 1 - max(f)/f_max, all cases
 
-    t_s = results(1).t_s;
-    t_stage_s = [arrayfun(@(s) t_s(find(stg == s, 1)), 1:5), M.t_s(end)];
+    t_s = results(ic).t_s;                     % stage shading from the plotted case (stg)
+    i6 = find(stg == 6, 1);
+    if isempty(i6), i6 = numel(t_s); end
+    t_stage_s = [arrayfun(@(s) t_s(find(stg == s, 1)), 1:5), t_s(i6)];
     stage_colors = [0.5 0.5 0.5; 1 0 0; 0 0 1; 1 0 1; 0.2 0.2 0.2];
     Rp = results(ic);
     W_N = P.m*P.g;
@@ -15,7 +17,7 @@ function plot_mission_tw(results, ic, M, stg, P, fig_dir, save_png)
         subplot(3, 1, sp);
         hold on;
         grid on;
-        xlim([0 t_s(end)]);
+        xlim([0 max(arrayfun(@(r) r.t_s(end), results))]);
 
         for j = 1:5
             xregion(t_stage_s(j), t_stage_s(j+1), 'FaceColor', stage_colors(j, :), 'FaceAlpha', 0.08, ...
@@ -25,7 +27,7 @@ function plot_mission_tw(results, ic, M, stg, P, fig_dir, save_png)
         if sp == 1
             for c = numel(results):-1:1
                 TW = sum(results(c).f_N, 2)/W_N;
-                plot(t_s, TW, 'LineWidth', 1.1, 'DisplayName', sprintf('%s (peak %.2f)', results(c).name, max(TW)));
+                plot(results(c).t_s, TW, 'LineWidth', 1.1, 'DisplayName', sprintf('%s (peak %.2f)', results(c).name, max(TW)));
             end
 
             yline(1, 'k:', 'DisplayName', 'hover (T/W = 1)');
@@ -34,7 +36,7 @@ function plot_mission_tw(results, ic, M, stg, P, fig_dir, save_png)
             title(sprintf('Thrust-to-weight, %.1f kg AUW (max available %.2f)', P.m, TW_max));
             legend('Location', 'eastoutside');
         elseif sp == 2
-            plot(t_s, Rp.f_N/(W_N/4), 'LineWidth', 1);
+            plot(Rp.t_s, Rp.f_N/(W_N/4), 'LineWidth', 1);
             yline(1, 'k:');
             ylabel('Per motor T/W [-]');
             legend([repmat({''}, 1, 5), {'f_1', 'f_2', 'f_3', 'f_4', 'hover'}], 'Location', 'eastoutside');
@@ -42,7 +44,7 @@ function plot_mission_tw(results, ic, M, stg, P, fig_dir, save_png)
         else
             for c = numel(results):-1:1
                 hr = 100*(1 - max(results(c).f_N, [], 2)/P.f_max);
-                plot(t_s, hr, 'LineWidth', 1.1, 'DisplayName', sprintf('%s (min %.0f%%)', results(c).name, min(hr)));
+                plot(results(c).t_s, hr, 'LineWidth', 1.1, 'DisplayName', sprintf('%s (min %.0f%%)', results(c).name, min(hr)));
             end
 
             yline(100*(1 - (W_N/4)/P.f_max), 'k:', 'DisplayName', 'hover');

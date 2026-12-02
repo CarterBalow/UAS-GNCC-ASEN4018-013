@@ -3,8 +3,10 @@ function plot_mission_power(results, ic, M, stg, PW, fig_dir, save_png)
 %   results from power_sim | M sampled mission | stg stage at each sim step | PW power model
 %   Mission stages shaded; one legend for the figure.
 
-    t_s = results(1).t_s;
-    t_stage_s = [arrayfun(@(s) t_s(find(stg == s, 1)), 1:5), M.t_s(end)];
+    t_s = results(ic).t_s;                     % stage shading from the plotted case (stg)
+    i6 = find(stg == 6, 1);
+    if isempty(i6), i6 = numel(t_s); end
+    t_stage_s = [arrayfun(@(s) t_s(find(stg == s, 1)), 1:5), t_s(i6)];
     Rp = results(ic);
     short = strrep(regexprep({results.name}, 'ESKF \((\w+)\)', '$1'), ' + ', '+');   % e.g. Wind+gusts+RTK
     pc = plot_colors({results.name});
@@ -20,7 +22,7 @@ function plot_mission_power(results, ic, M, stg, PW, fig_dir, save_png)
         nexttile;
         hold on;
         grid on;
-        xlim([0 t_s(end)]);
+        xlim([0 max(arrayfun(@(r) r.t_s(end), results))]);
 
         for j = 1:5
             xregion(t_stage_s(j), t_stage_s(j+1), 'FaceColor', pc.stage(j, :), 'FaceAlpha', pc.alpha, ...
@@ -29,7 +31,7 @@ function plot_mission_power(results, ic, M, stg, PW, fig_dir, save_png)
 
         if sp == 1
             for c = ord
-                plot(t_s, results(c).P_W, 'Color', cols(c, :), 'LineWidth', 1.1, 'DisplayName', short{c});
+                plot(results(c).t_s, results(c).P_W, 'Color', cols(c, :), 'LineWidth', 1.1, 'DisplayName', short{c});
             end
 
             yline(4*PW.P_hover_W + PW.avionics_W, 'k:', 'DisplayName', 'sheet hover');
@@ -39,7 +41,7 @@ function plot_mission_power(results, ic, M, stg, PW, fig_dir, save_png)
             lgd = legend('FontSize', fs);
             lgd.Layout.Tile = 'east';
         elseif sp == 2
-            hm = plot(t_s, Rp.P_motor_W, 'LineWidth', 1);
+            hm = plot(Rp.t_s, Rp.P_motor_W, 'LineWidth', 1);
             for q = 1:numel(hm)
                 hm(q).Color = pc.motor(1 + mod(q-1, 4), :);
             end
@@ -51,9 +53,9 @@ function plot_mission_power(results, ic, M, stg, PW, fig_dir, save_png)
             title(['Per-motor power - ' Rp.name ' (dotted: sheet hover)']);
         elseif sp == 3
             % Hover dominates, so E(t) is nearly the same line for every case: plot the excess.
-            E0_Wh = results(1).E_Wh;
             for c = ord
-                plot(t_s, results(c).E_Wh - E0_Wh, 'Color', cols(c, :), 'LineWidth', 1.1);
+                E0_Wh = interp1(results(1).t_s, results(1).E_Wh, results(c).t_s, 'linear', 'extrap');  % cases can differ in length
+                plot(results(c).t_s, results(c).E_Wh - E0_Wh, 'Color', cols(c, :), 'LineWidth', 1.1);
             end
 
             ylabel(['\DeltaE vs ' results(1).name ' [Wh]']);
@@ -63,7 +65,7 @@ function plot_mission_power(results, ic, M, stg, PW, fig_dir, save_png)
                    ['Totals [Wh]: ' tot]});
         else
             for c = ord
-                plot(t_s, results(c).Q_rem_mAh, 'Color', cols(c, :), 'LineWidth', 1.1);
+                plot(results(c).t_s, results(c).Q_rem_mAh, 'Color', cols(c, :), 'LineWidth', 1.1);
             end
 
             yline(PW.Q_mAh*(1 - PW.usable), 'k--', sprintf('reserve (%.0f%% usable)', 100*PW.usable), ...

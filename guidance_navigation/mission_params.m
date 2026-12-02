@@ -85,7 +85,10 @@ cfg.stopTime = 600;                  % s, Simulink stop time
 % Both fly D&C's body-tilt controller (dynamics_control/quadrotor_gnc_2/control/
 % ClosedLoopController.m) with D&C's tuned gains, read from the GB block of
 % dynamics_control/quadrotor_gnc_2/run_all_designs.m. Retune there.
-cfg.ctrl.v_cap   = 0.5;              % m/s, velocity-command cap (room above vNom = 0.45 to correct along-track lag)
+cfg.ctrl.v_cap   = 0.5;              % m/s, limit on the commanded speed (whole velocity vector)
+cfg.ctrl.progress = true;            % reference waits for the vehicle when it falls behind (no catch-up
+                                     % above the planned speed, so vNom can be set up to v_cap); false =
+                                     % reference runs on the clock (the original D&C behavior)
 cfg.ctrl.acc_ff  = true;             % feed the mission acceleration forward
 
 %% Power and battery

@@ -106,6 +106,7 @@ SIM.dt    = cfg.psim.dt;      % s, fixed-step RK4 (250 Hz, like a flight control
 SIM.t_end = cfg.psim.t_end;   % s, Inf = whole mission; shorten for quick tests
 SIM.v_cap = cfg.ctrl.v_cap;   % m/s, velocity-command cap (mission_params)
 SIM.acc_ff = cfg.ctrl.acc_ff; % mission acceleration fed forward (mission_params)
+SIM.progress = cfg.ctrl.progress;   % reference waits for the vehicle (mission_params)
 SIM.plot_case = numel(CASES);   % which case gets the detailed figures
                                 % (ESKF cases also get PlotEskfInLoop figures)
 SIM.save_png  = true;
@@ -126,10 +127,10 @@ ref0.x  = 0;  ref0.y  = 0;  ref0.z  = 0;
 ref0.psi = 0;
 ref0.u_max = SIM.v_cap;  ref0.v_max = SIM.v_cap;  ref0.w_max = SIM.v_cap;
 ref0.acc_ff = SIM.acc_ff;
+ref0.progress = SIM.progress;  ref0.speed_cap = SIM.v_cap;
 
 %% Fly every case: SimulateMission.m (the same simulation the G&N power sim uses)
-[results, sim_info] = SimulateMission(P, ref0, M, t_mis_end, W, NS, EK, CASES, SIM);
-t = sim_info.t;
+results = SimulateMission(P, ref0, M, t_mis_end, W, NS, EK, CASES, SIM);   % each case has its own results(c).t
 
 % Truth file for the standalone ESKF analysis (state estimation/): the ideal case
 % (no wind, noise or estimator) of this same mission, so every analysis uses one mission.
@@ -151,11 +152,12 @@ for c = 1:numel(results)
             R.along_max, R.xtrack_max, R.lag_s);
 end
 fprintf('Acceleration feedforward: %s\n', mat2str(SIM.acc_ff));
+fprintf('Progress-based reference: %s | speed limit %.2f m/s (whole vector)\n', mat2str(SIM.progress), SIM.v_cap);
 fprintf('\nFlown envelope (requirements: speed <= 0.5 m/s per axis, altitude <= 2 m):\n');
 for c = 1:numel(results)
     R = results(c);
-    fprintf('  %-32s max speed %.3f m/s | max |vN|,|vE|,|vD| %.3f %.3f %.3f m/s | max altitude %.3f m\n', ...
-            R.name, R.speed_max, R.vaxis_max, R.alt_max);
+    fprintf('  %-32s max speed %.3f m/s | max |vN|,|vE|,|vD| %.3f %.3f %.3f m/s | max altitude %.3f m | schedule slip %.1f s\n', ...
+            R.name, R.speed_max, R.vaxis_max, R.alt_max, R.slip_s);
 end
 
 %% ESKF summary (cases with an estimator in the loop; t >= 5 s)
@@ -168,8 +170,8 @@ for c = 1:numel(results)
     fprintf('  RMS att err r/p/y  [deg]: %6.2f %6.2f %6.2f\n', E.rms_att);
     fprintf('  mean NEES = %.1f (ideal 16), mean NIS GPS pos/vel = %.2f / %.2f (ideal 3), baro = %.2f (ideal 1)\n', ...
             E.nees_mean, mean(E.nis_p, 'omitnan'), mean(E.nis_v, 'omitnan'), mean(E.nis_b, 'omitnan'));
-    fprintf('  max |altitude error| = %.3f m\n', max(abs(E.err(t >= 5, 3))));
-    Es = E.err(t >= 5, :);
+    Es = E.err(results(c).t >= 5, :);
+    fprintf('  max |altitude error| = %.3f m\n', max(abs(Es(:, 3))));
     fprintf('  max |error| (t >= 5 s): pos N/E/D %.3f %.3f %.3f m | vel N/E/D %.3f %.3f %.3f m/s | att %.2f %.2f %.2f deg\n', ...
             max(abs(Es(:, 1:3))), max(abs(Es(:, 4:6))), rad2deg(max(abs(Es(:, 7:9)))));
 end

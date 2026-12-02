@@ -65,7 +65,7 @@ tiledlayout(2, 1, 'TileSpacing', 'compact', 'Padding', 'compact');
 short = strrep(strrep({R.name}, 'Wind + gusts + ESKF (RTK)', 'Wind + gusts + RTK'), ' + ', '+');
 fs = 8;                                     % legend font size
 styles = [{'--'}, repmat({'-'}, 1, numel(R) - 1)];   % Ideal dashed: the lines coincide
-win_s = [0 R(1).t_s(end)];
+win_s = [0 max(arrayfun(@(r) r.t_s(end), R))];
 
 for pnl = 1:2
     nexttile;

@@ -83,6 +83,8 @@ if n_pow > 0
     v_mag_mps = e_line_m;      % max speed magnitude
     e_3d_m = e_line_m;         % max 3-D tracking error, whole flight
     e_land_m = e_line_m;       % horizontal error at touchdown
+    e_xline_m = e_line_m;      % max cross-track error on straights (distance across the path)
+    slip_s = e_line_m;         % schedule slip: reference finished this much after the clock
     alt_m = e_line_m;          % max altitude
     E_Wh = e_line_m;           % mission energy
     T_run_s = e_line_m;        % simulated mission length
@@ -104,11 +106,14 @@ if n_pow > 0
 
         for c = 1:nc
             t_s = R(c).t_s;
-            kk = interp1(t_ref_s, kap, min(t_s, t_ref_s(end)), 'previous');
-            vv = interp1(t_ref_s, v_h_mps, min(t_s, t_ref_s(end)), 'previous');
+            tau = min(R(c).tau_s, t_ref_s(end));          % reference time (behind t when the reference waits)
+            kk = interp1(t_ref_s, kap, tau, 'previous');
+            vv = interp1(t_ref_s, v_h_mps, tau, 'previous');
             e_m = vecnorm(R(c).X(:, 1:2) - R(c).p_ref_m(:, 1:2), 2, 2);
             moving = vv > v_min;
             e_line_m(i, c) = max(e_m(moving & kk < kap_line));
+            e_xline_m(i, c) = max(R(c).xtrack_m(moving & kk < kap_line));
+            slip_s(i, c) = R(c).slip_s;
             e_curve_m(i, c) = max(e_m(moving & kk > kap_curve));
             e_all_m(i, c) = max(e_m);
             X = R(c).X;
@@ -144,20 +149,25 @@ if n_pow > 0
     end
 
     fprintf('\n=== Worst case over the %d closed-loop runs (max of the per-run values) ===\n', n_pow);
-    fprintf('%-28s %9s %9s %9s %9s %9s %21s %7s %8s %9s\n', 'case', 'straight', 'curve', 'vertical', '3-D all', 'landing', ...
-            'max |vN| |vE| |vD|', '|v|', 'alt', 'energy');
-    fprintf('%-28s %9s %9s %9s %9s %9s %21s %7s %8s %9s\n', '', '[m]', '[m]', '[m]', '[m]', '[m]', '[m/s]', '[m/s]', '[m]', '[Wh]');
+    fprintf('%-28s %9s %9s %9s %9s %9s %9s %21s %7s %8s %9s %6s\n', 'case', 'straight', 'xtrk str', 'curve', 'vertical', ...
+            '3-D all', 'landing', 'max |vN| |vE| |vD|', '|v|', 'alt', 'energy', 'slip');
+    fprintf('%-28s %9s %9s %9s %9s %9s %9s %21s %7s %8s %9s %6s\n', '', '[m]', '[m]', '[m]', '[m]', '[m]', '[m]', '[m/s]', ...
+            '[m/s]', '[m]', '[Wh]', '[s]');
     for c = 1:nc
-        fprintf('%-28s %9.3f %9.3f %9.3f %9.3f %9.3f %6.3f %6.3f %6.3f %7.3f %8.3f %9.2f\n', base.cases(c).name, ...
-                max(e_line_m(:, c)), max(e_curve_m(:, c)), max(e_z_m(:, c)), max(e_3d_m(:, c)), max(e_land_m(:, c)), ...
-                squeeze(max(v_axis_mps(:, c, :), [], 1)), max(v_mag_mps(:, c)), max(alt_m(:, c)), max(E_Wh(:, c)));
+        fprintf('%-28s %9.3f %9.3f %9.3f %9.3f %9.3f %9.3f %6.3f %6.3f %6.3f %7.3f %8.3f %9.2f %6.1f\n', base.cases(c).name, ...
+                max(e_line_m(:, c)), max(e_xline_m(:, c)), max(e_curve_m(:, c)), max(e_z_m(:, c)), max(e_3d_m(:, c)), ...
+                max(e_land_m(:, c)), squeeze(max(v_axis_mps(:, c, :), [], 1)), max(v_mag_mps(:, c)), max(alt_m(:, c)), ...
+                max(E_Wh(:, c)), max(slip_s(:, c)));
     end
+    fprintf('(straight = distance to the reference point; xtrk str = distance across the path on straights;\n');
+    fprintf(' slip = how much later than planned the mission finished)\n');
     [~, iw] = max(e_line_m(:, nc));
     fprintf('Worst straight-path run for "%s": AOI %d (%.3f m); median over runs %.3f m\n', base.cases(nc).name, iw, ...
             e_line_m(iw, nc), median(e_line_m(:, nc)));
     P_avg_W = max(E_Wh(:)./T_run_s(:))*3600;
-    fprintf('Longest planned mission (%.1f s) at the highest average power (%.0f W): %.1f Wh\n', ...
-            max(T_mission_s), P_avg_W, max(T_mission_s)*P_avg_W/3600);
+    T_long_s = max(T_mission_s) + max(slip_s(:));
+    fprintf('Longest planned mission (%.1f s) + worst slip (%.1f s) at the highest average power (%.0f W): %.1f Wh\n', ...
+            max(T_mission_s), max(slip_s(:)), P_avg_W, T_long_s*P_avg_W/3600);
 end
 
 function print_stat(label, x, unit)

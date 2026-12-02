@@ -52,7 +52,7 @@ Cascade PID control of body-tilt and thrust-vectoring quadrotor designs. Include
 | `design_gains.m`, `tune_gains.m`, `tune_gains_robust.m` | Gain design, and pattern-search tuning (ideal and robust). |
 | `monte_carlo.m` | Robustness check on randomized targets, attitudes and vehicle parameters. |
 | `DR2_wind_response.m`, `DR1 test response/` | Requirement tests: wind response, pitch/roll steps, pitch-rate disturbance. |
-| `motorf_robust/main_motorf_robust.m` | The full mission with wind, gusts, sensor noise and motor lag, with the ESKF in the loop. The flight is `motorf_robust/SimulateMission.m`, **the project's one mission simulation**, which the G&N power sim also calls. It flies the G&N planner's mission; wind, noise, ESKF and cases come from `guidance_navigation/mission_params.m`. It also writes its ideal run as `state estimation/mission_acceleration_attitude.csv`, the truth for the standalone ESKF analysis. |
+| `motorf_robust/main_motorf_robust.m` | The full mission with wind, gusts, sensor noise and motor lag, with the ESKF in the loop. The flight is `motorf_robust/SimulateMission.m`, **the project's one mission simulation**, which the G&N power sim also calls. It flies the G&N planner's mission; wind, noise, ESKF and cases come from `guidance_navigation/mission_params.m`. The reference point **waits for the drone** (`cfg.ctrl.progress`): when the drone falls behind, the reference slows instead of the drone speeding up, so it never has to fly faster than planned to catch up and the speed limit can be set at the planned speed. The cost is a few seconds of schedule slip. The speed limit (`cfg.ctrl.v_cap`) applies to the whole velocity command, not per axis. It also writes its ideal run as `state estimation/mission_acceleration_attitude.csv`, the truth for the standalone ESKF analysis. |
 | `state estimation/Extended_Kalman_filter_quadrotor.m` | Standalone ESKF analysis for the Pixhawk 6C IMU, barometer and F9P GNSS, on that same mission. The derivation is in [`docs/state_estimation/eskf_reference.pdf`](docs/state_estimation/eskf_reference.pdf); the in-loop filter functions are in [`common/eskf16/`](#common--shared-code). |
 
 `analysis/` and `plotting/` hold helper functions. Figures, metric tables and gain files go to the repo's [`figures/`](figures/README.md) (folders 2, 3, 4 and 6).
@@ -106,7 +106,7 @@ To change the vehicle, edit only this file. **Current values are G&N's, pending 
 
 How the simulated design compares with the requirements in [`docs/requirements.tex`](docs/requirements.tex). The same tables, ready for the report, are in [`docs/requirements_results.tex`](docs/requirements_results.tex).
 
-**Conditions:** vehicle from `common/vehicle_params.m` (3.2 kg, **pending airframe confirmation**); D&C's 11/05 gains (**retune pending**); the G&N mission (1.5 m altitude, 0.45 m/s, velocity-command cap 0.5 m/s); 3 m/s mean wind plus Dryden gusts; avionics budgeted at the full 27.5 W supply; ESKF in the loop with **RTK GPS** (the design configuration). Worst cases come from `guidance_navigation/mission_stats.m` (300 random AOIs for planning, 30 for the closed-loop sim) and from `generate_all_figures`. **Margin** is the distance to the limit as a fraction of the limit (FOS for ratio requirements); negative means not met.
+**Conditions:** vehicle from `common/vehicle_params.m` (3.2 kg, **pending airframe confirmation**); D&C's 11/05 gains (**retune pending**); the G&N mission (1.5 m altitude, 0.45 m/s planned, 0.5 m/s speed limit on the command, reference waits for the drone when it falls behind); 3 m/s mean wind plus Dryden gusts; avionics budgeted at the full 27.5 W supply; ESKF in the loop with **RTK GPS** (the design configuration). Worst cases come from `guidance_navigation/mission_stats.m` (300 random AOIs for planning, 30 for the closed-loop sim) and from `generate_all_figures`. **Margin** is the distance to the limit as a fraction of the limit (FOS for ratio requirements); negative means not met.
 
 ### Guidance (worst case over 300 random AOIs)
 
@@ -117,27 +117,37 @@ How the simulated design compares with the requirements in [`docs/requirements.t
 | Drift before coverage gap | UAS-GNCC-10.1 | 0.10 m (tracking limit) | 0.37 m | FOS 3.7 |
 | Path computation time | UAS-GNCC-12.4 | 3 s | 0.04 s | 98.7 % |
 | Path storage | UAS-GNCC-12.5 | Array and CSV | Array and CSV (`gn/write_mission_csv.m` → `figures/1_mission_planning/mission_plan_*.csv`) | Met |
-| Mission time | UAS-VSYS-8 | 900 s | 196.8 s | 78.1 % |
-| Search time | UAS-GNCC-13.2 | 180 s | 106.6 s | 40.8 % |
-| Energy | UAS-VSYS-9 | 266 Wh usable | 41.3 Wh | 84.5 % |
-| Altitude | UAS-14 | 2.0 m ceiling | 1.59 m | 20.5 % |
+| Mission time | UAS-VSYS-8 | 900 s | 201.2 s (196.8 s planned + 4.4 s slip) | 77.6 % |
+| Search time | UAS-GNCC-13.2 | 180 s | 111.0 s (106.6 s planned + 4.4 s slip) | 38.3 % |
+| Energy | UAS-VSYS-9 | 266 Wh usable | 43.6 Wh (longest mission + 11.1 s worst slip) | 83.6 % |
+| Altitude | UAS-14 | 2.0 m ceiling | 1.58 m | 20.9 % |
 
 ### Flight envelope, power and propulsion (closed loop, RTK; worst case over 30 random AOIs unless noted)
 
 | Parameter | Req. ID | Requirement / limit | Predicted (worst case) | Margin |
 |---|---|---|---|---|
-| Speed, each axis | UAS-VSYS-15 | 0.5 m/s | 0.536 m/s | −7.2 % (not met) |
-| Speed, magnitude | UAS-15 | 0.5 m/s | 0.565 m/s | −13.0 % (not met) |
+| Speed, each axis | UAS-VSYS-15 | 0.5 m/s | 0.520 m/s | −4.0 % (not met) |
+| Speed, magnitude | UAS-15 | 0.5 m/s | 0.528 m/s | −5.6 % (not met) |
 | Endurance | UAS-7, UAS-VSYS-9 | 15 min | 21.2 min | 41.1 % |
 | Hover endurance | UAS-VSYS-11 | 15 min | 21.2 min | 41.2 % |
-| 15-min flight energy | UAS-VSYS-9 | 266 Wh usable | 196.7 Wh (15.6-min mission) | 26.1 % |
-| Propulsion power | UAS-VSYS-9.1 | 928 W supply | 774 W peak demand | 16.6 % |
+| 15-min flight energy | UAS-VSYS-9 | 266 Wh usable | 199.3 Wh (15.6-min mission) | 25.1 % |
+| Propulsion power | UAS-VSYS-9.1 | 928 W supply | 772 W peak demand | 16.8 % |
 | Avionics power | UAS-VSYS-9.2 | 27.5 W supply | 27.5 W budgeted | Met (at limit) |
 | Thrust-to-weight | UAS-VSYS-10 | ≥ 1.5 at 7 lb | 2.88 | FOS 1.92 |
-| Peak motor thrust | UAS-VSYS-12 | 22.4 N max | 8.49 N | 62.1 % |
+| Peak motor thrust | UAS-VSYS-12 | 22.4 N max | 8.45 N | 62.3 % |
 | Takeoff weight (pending airframe) | UAS-9 | 5.6 kg | 3.2 kg | 42.9 % |
 
-The velocity-command cap (0.5 m/s) holds the *command*; overshoot in the velocity loop takes the flown speed past it. That is a gain issue for the retune, not the cap. (A 0.45 m/s cap, equal to the planned speed, leaves no room to correct along-track lag: over the same 30 runs the straight-path error went from 0.086 to 0.158 m on average and from 0.132 to 0.507 m worst case, with no change in flown speed.)
+The speed limit holds the *command*; overshoot in the velocity loop (gusts, estimate noise) takes the flown speed past it. That is a gain issue for the retune.
+
+The reference waits for the drone when it falls behind (`cfg.ctrl.progress`), so the drone never has to fly faster than planned to catch up. Over the same 30 runs with identical disturbances (RTK, worst case), switching it on changed:
+
+| | Reference on the clock | Reference waits for the drone |
+|---|---|---|
+| Straight-path error (distance from the path) | 0.102 m | 0.095 m |
+| Vertical error | 0.126 m | 0.105 m |
+| Speed, each axis / magnitude | 0.565 / 0.598 m/s | 0.520 / 0.528 m/s |
+| Schedule slip | 0 s | 4.4 s |
+| Energy | 40.3 Wh | 41.2 Wh |
 
 ### Dynamics and control (attitude: 5° pitch/roll step, DR2 test; tracking: RTK, worst case over 30 random AOIs)
 
@@ -148,23 +158,23 @@ The velocity-command cap (0.5 m/s) holds the *command*; overshoot in the velocit
 | Pitch / roll settling time | UAS-GNCC-9.7, 9.8 | 4 s | 0.79 s / 0.77 s | 80.2 % |
 | Pitch / roll overshoot | UAS-GNCC-9.10, 9.11 | 10 % of command | 9.5 % / 9.3 % (11.0 % / 10.8 % of the final value) | 5.4 % |
 | Yaw rise, error, settling, overshoot | UAS-GNCC-9.3, 9.6, 9.9, 9.12 | 1 s, 10 %, 4 s, 10 % | Not simulated | — |
-| Straight-path tracking | UAS-GNCC-10.1 | 0.10 m | 0.132 m (median run 0.082 m) | −32.0 % (not met) |
-| Vertical tracking | UAS-GNCC-10.1 | 0.10 m | 0.092 m | 8.0 % |
-| Curved-path tracking | UAS-GNCC-10.2 | 0.50 m | 0.090 m | 82.0 % |
-| Final location | UAS-GNCC-10 | 0.50 m | 0.142 m (3-D, whole flight); 0.048 m at touchdown | 71.6 % |
+| Straight-path tracking | UAS-GNCC-10.1 | 0.10 m | 0.095 m, 3-D distance from the path (0.123 m to the moving reference point; median run 0.081 m) | 5.0 % |
+| Vertical tracking | UAS-GNCC-10.1 | 0.10 m | 0.105 m (anywhere, incl. takeoff and landing) | −5.0 % (not met) |
+| Curved-path tracking | UAS-GNCC-10.2 | 0.50 m | 0.076 m | 84.8 % |
+| Final location | UAS-GNCC-10 | 0.50 m | 0.137 m (3-D, whole flight); 0.087 m at touchdown | 72.6 % |
 
 ### Navigation (ESKF in the loop, Pixhawk 6C + F9P RTK; maximum error after 5 s, reference mission)
 
 | Parameter | Req. ID | Requirement / limit | Predicted (worst case) | Margin |
 |---|---|---|---|---|
-| Altitude error | UAS-GNCC-3 | ±5 cm | 4.5 cm | 10.0 % |
+| Altitude error | UAS-GNCC-3 | ±5 cm | 5.2 cm (4.5 cm with another noise draw: marginal) | −4.0 % (not met) |
 | Position error | UAS-GNCC-4 | ±10 cm | 4.5 cm | 55.0 % |
-| Velocity error | UAS-GNCC-14 | ±0.05 m/s | 0.043 m/s | 14.0 % |
-| Attitude error | UAS-GNCC-15 | ±0.15 rad | 0.062 rad | 58.9 % |
+| Velocity error | UAS-GNCC-14 | ±0.05 m/s | 0.045 m/s | 10.0 % |
+| Attitude error | UAS-GNCC-15 | ±0.15 rad | 0.068 rad | 54.7 % |
 | Accelerometer noise (datasheet) | UAS-GNCC-5 | ±0.05 m/s² | 0.011 m/s² | 78.3 % |
 | Gyro noise (datasheet) | UAS-GNCC-6 | ±0.01 rad/s | 0.0008 rad/s | 92.3 % |
 | Marker location, navigation share | UAS-10 | 30 cm | 4.5 cm (camera not modeled) | 85.0 % |
 
-With standalone GPS instead of RTK, position (0.50 m), altitude (0.21 m) and tracking requirements are not met; RTK is required.
+The navigation rows come from one simulated flight (the reference mission), so their margins depend on the noise draw. With standalone GPS instead of RTK, position (0.24 m), altitude (0.25 m) and tracking requirements are not met; RTK is required.
 
 **Not covered by this code** (hardware, structure or operations; verified elsewhere): UAS-1 to UAS-6, UAS-8, UAS-16, UAS-17; UAS-VSYS-1 to -7, -13, -16 to -25 (structure, mounting, thermal, wiring, removable batteries); UAS-VSYS-9.5, -9.6 (voltages); UAS-GNCC-1.x and -2.x (communications), -7 (image resolution), -11.x (manual override).

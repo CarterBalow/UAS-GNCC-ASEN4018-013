@@ -20,14 +20,26 @@ function [results, info] = SimulateMission(P, ref0, M, t_mis_end, W, NS, EK, CAS
 %   EK       - ESKF settings (board, t_prearm, gps_dt, baro_dt, use_baro, gyro_lpf_hz,
 %              yaw0_err, bg0, ba0, seed)
 %   CASES    - struct array: name, wind, noise (optional), eskf ('' | 'pvt' | 'rtk')
-%   SIM      - dt (s), t_end (s, Inf = whole mission)
+%   SIM      - dt (s), t_end (s, Inf = whole mission); slip_max (s, optional, default 30):
+%              extra time allowed for the reference to finish when ref0.progress = true
+%
+% With ref0.progress = true (RobustClosedLoopEOM) the reference waits for the vehicle,
+% so each case runs until its reference time tau reaches the end (+2 s to settle) and
+% the cases can differ in length: use results(c).t, not info.t, for per-case histories.
 %
 % Outputs:
-%   results(c) - time histories (t, X 27 cols, Fa, Fcmd, Pref, Vref, Gc, wind, accN, est_err,
-%                sens, eskf) and metrics (f_peak, herr_max, zerr_max, xtrack_max, ...)
-%   info       - t, Dryden gust info (ginfo)
+%   results(c) - time histories (t, tau, X 27 cols, Fa, Fcmd, Pref, Vref, Gc, wind, accN,
+%                est_err, sens, eskf) and metrics (f_peak, herr_max, zerr_max, xtrack_max,
+%                slip_s, ...)
+%   info       - t (longest grid), Dryden gust info (ginfo)
 
-t_end = min(SIM.t_end, t_mis_end + 2);           % +2 s to settle after landing
+progress = isfield(ref0, 'progress') && ref0.progress;
+slip_max = 30;
+if isfield(SIM, 'slip_max'), slip_max = SIM.slip_max; end
+% The grid (and so every random draw: gusts, noise, sensors) is the same with progress on
+% or off, so the two modes see identical disturbances. Off: the run stops at t_stop.
+t_stop = min(SIM.t_end, t_mis_end + 2);          % +2 s to settle after landing (mission time)
+t_end  = min(SIM.t_end, t_mis_end + 2 + slip_max);
 t  = (0:SIM.dt:t_end).';
 Nt = numel(t);
 
@@ -68,6 +80,7 @@ for c = 1:numel(CASES)
     % Start in hover at the first mission point, motors at hover thrust
     x = zeros(27, 1);
     x(1:3)   = M.pos(1,:).';
+    x(13)    = t(1);                            % tau, reference time (progress mode)
     x(24:27) = hover_f;
 
     X  = zeros(Nt, 27);
@@ -153,7 +166,8 @@ for c = 1:numel(CASES)
         accN(k,:) = (eskf16_euler2dcm(x(4:6))*(k1(7:9) + cross(x(10:12), x(7:9)))).';   % a^N = Q_NB (vdot^B + w x v^B)
         Fa(k,:) = info_k.f_act.';  Fcmd(k,:) = info_k.f_cmd.';
         Pref(k,:) = info_k.p_ref.';  Vref(k,:) = info_k.v_ref.';  Gc_h(k,:) = info_k.Gc.';
-        if k == Nt, break; end
+        n = k;
+        if k == Nt || (progress && x(13) >= t_stop - 1e-9) || (~progress && t(k) >= t_stop - 1e-9), break; end
         h  = SIM.dt;
         k2 = RobustClosedLoopEOM(t(k) + h/2, x + h/2*k1, P, ref0, M, wk, nk);
         k3 = RobustClosedLoopEOM(t(k) + h/2, x + h/2*k2, P, ref0, M, wk, nk);
@@ -163,12 +177,33 @@ for c = 1:numel(CASES)
             error('SimulateMission:diverged', 'Case "%s" diverged at t = %.2f s', C.name, t(k));
         end
     end
-    fprintf('%.1f s\n', toc);
+    fprintf('%.1f s', toc);
+    if progress
+        fprintf(' (schedule slip %.1f s)', t(n) - x(13));
+        if x(13) < t_stop - 1e-9 && t_end < SIM.t_end
+            fprintf('\n');
+            warning('SimulateMission:slip', 'Case "%s": reference did not finish within slip_max = %g s', ...
+                    C.name, slip_max);
+        end
+    end
+    fprintf('\n');
+
+    % --- Keep this case's own run (progress mode ends when the reference finishes) ---
+    tc = t(1:n);
+    X = X(1:n,:);  Fa = Fa(1:n,:);  Fcmd = Fcmd(1:n,:);  Pref = Pref(1:n,:);  Vref = Vref(1:n,:);
+    Gc_h = Gc_h(1:n,:);  wind = wind(1:n,:);  accN = accN(1:n,:);  est_err = est_err(1:n,:);
+    if use_eskf
+        Xhat = Xhat(1:n,:);  Eerr = Eerr(1:n,:);  Pd = Pd(1:n,:);  nees = nees(1:n);
+        nis_p = nis_p(1:n);  nis_v = nis_v(1:n);  nis_b = nis_b(1:n);  vN_err = vN_err(1:n,:);
+        bg_t = bg_t(:,1:n);  n_g = n_g(:,1:n);
+    end
 
     % --- Histories ---
     R = struct();
     R.name   = C.name;
-    R.t = t;  R.X = X;  R.Fa = Fa;  R.Fcmd = Fcmd;  R.Pref = Pref;  R.Vref = Vref;  R.Gc = Gc_h;
+    R.t = tc;  R.tau = X(:,13);  R.X = X;  R.Fa = Fa;  R.Fcmd = Fcmd;  R.Pref = Pref;  R.Vref = Vref;  R.Gc = Gc_h;
+    if ~progress, R.tau = tc; end
+    R.slip_s = tc(end) - R.tau(end);            % s, how far the reference ran behind the clock
     R.wind = wind;
     R.accN = accN;
     R.est_err = est_err;
@@ -177,18 +212,18 @@ for c = 1:numel(CASES)
     if use_eskf
         R.eskf = struct('mode', C.eskf, 'Xhat', Xhat, 'err', Eerr, 'Pd', Pd, ...
                         'nees', nees, 'nis_p', nis_p, 'nis_v', nis_v, 'nis_b', nis_b);
-        sel = t >= 5;   % skip the first few seconds of convergence
+        sel = tc >= 5;   % skip the first few seconds of convergence
         R.eskf.rms_p   = sqrt(mean(Eerr(sel,1:3).^2, 1));
         R.eskf.rms_v   = sqrt(mean(Eerr(sel,4:6).^2, 1));
         R.eskf.rms_att = rad2deg(sqrt(mean(Eerr(sel,7:9).^2, 1)));
         R.eskf.nees_mean = mean(nees(sel));
         % raw sensor samples (G&N plot_noise_filter)
-        kg = 1 + gps_every:gps_every:Nt;
-        kb = 1 + baro_every:baro_every:Nt;
+        kg = 1 + gps_every:gps_every:n;
+        kb = 1 + baro_every:baro_every:n;
         if ~EK.use_baro, kb = []; end
         R.sens = struct('mode', C.eskf, ...
-            't_gps_s', t(kg), 'gps_p_m', n_gp(:, kg).', 'gps_v_mps', n_gv(:, kg).', ...
-            't_baro_s', t(kb), 'baro_D_m', -(bb_t(kb) + n_b(kb)).', ...
+            't_gps_s', tc(kg), 'gps_p_m', n_gp(:, kg).', 'gps_v_mps', n_gv(:, kg).', ...
+            't_baro_s', tc(kb), 'baro_D_m', -(bb_t(kb) + n_b(kb)).', ...
             'gyro_rps', (bg_t + sg*n_g).', 'v_ned_mps', vN_err, 'gyro_lpf_hz', EK.gyro_lpf_hz);
     end
 
@@ -205,8 +240,8 @@ for c = 1:numel(CASES)
     R.herr_max   = max(sqrt(sum(perr(:,1:2).^2, 2)));
     R.herr_rms   = sqrt(mean(sum(perr(:,1:2).^2, 2)));
     R.zerr_max   = max(abs(perr(:,3)));
-    vN_true = zeros(Nt, 3);                     % flown NED velocity
-    for k = 1:Nt, vN_true(k,:) = (eskf16_euler2dcm(X(k,4:6).')*X(k,7:9).').'; end
+    vN_true = zeros(n, 3);                      % flown NED velocity
+    for k = 1:n, vN_true(k,:) = (eskf16_euler2dcm(X(k,4:6).')*X(k,7:9).').'; end
     R.speed_max  = max(sqrt(sum(vN_true.^2, 2)));   % m/s, peak flown speed
     R.vaxis_max  = max(abs(vN_true), [], 1);        % m/s, peak |v_N|, |v_E|, |v_D|
     R.alt_max    = max(-X(:,3));                    % m, peak altitude (NED z down)
@@ -220,6 +255,7 @@ for c = 1:numel(CASES)
     R.lag_s     = -mean(alng(mv)./spd(mv));     % s, + = behind the mission
     xtrk = sqrt(max(sum(perr.^2, 2) - alng.^2, 0));
     R.xtrack_max = max(xtrk(mv));
+    R.xtrack = xtrk;                            % m, distance across the path direction (all samples)
     if isempty(results), results = R; else, results(c) = R; end
 end
 
