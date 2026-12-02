@@ -14,11 +14,11 @@ DROIDS_GN/
 
 ## Run
 
-In MATLAB, open `DROIDS_GN/run_mission.m` and run it. The flags at the top control what runs:
+In MATLAB, run `DROIDS_GN/run_mission.m`. The `cfg.run` options at the top of `DROIDS_GN/mission_params.m` control what runs:
 
 - `random_aoi`: picks a random search area.
-- `run_simulink`: also runs the Simulink model.
-- `run_power`: also runs the power analysis.
+- `simulink`: also runs the Simulink model.
+- `power`: also runs the power simulation.
 
 See [DROIDS_GN/README.md](DROIDS_GN/README.md) for what each file does.
 
