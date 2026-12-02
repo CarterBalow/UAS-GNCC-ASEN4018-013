@@ -1,50 +1,103 @@
-# RFP Summary — UAS/Rover Network (ASEN 4018, Sections 013/014)
+# ASEN 4018 — DROIDS UAS: Guidance, Navigation & Control
 
-Source: `ASEN 4018013_014 AY2627 RFP v2.pdf`. This doc distills the RFP with emphasis on what's relevant to the UAS dynamics-and-control (GNC) subteam.
+Code for the UAS (quadrotor) half of the DROIDS project, ASEN 4018 Senior Design, Section 013. The quadrotor flies to an area of interest, searches it for an ArUco marker, and returns home.
 
-## Project title
-An Autonomous and Cooperative UAS Multirotor and Rover Network for Exploration, Search, and Payload Delivery/Retrieval
+The repo has three parts, one for each piece of the GNC work, plus `docs/` and `archive/`.
 
-## PI
-Melvin Rafi
+```
+guidance_navigation/   G&N: mission planning, search pattern, trajectories, power  (Carter)
+dynamics_control/      D&C: vehicle dynamics, controllers, motor mixing, state estimation  (Liam, Sovann)
+integrated_model/      Simulink: G&N and D&C combined in one closed-loop model  (Andrei)
+docs/                  RFP, lecture slides, RFP summary
+archive/               editor autosaves, Simulink caches, and unused files (kept, not deleted)
+```
 
-## Concept
-A multirotor UAS searches an area of interest to find a precise location (marked by an ArUco marker) that a ground rover cannot easily search itself. The UAS relays the marker's coordinates to the rover (or a base station), and the rover autonomously navigates to that location to deliver or retrieve a payload — reaching terrain the UAS can't land on. The two vehicles are meant to operate autonomously/semi-autonomously and cooperatively as one network.
+Every script finds its files relative to its own folder, so each part runs from wherever the repo is cloned.
 
-## Mission objective
-Autonomously and cooperatively explore an area of interest to locate and deliver/retrieve a payload at a desired location of interest.
+---
 
-## Section split
-- Section 013: rover **payload delivery**
-- Section 014: rover **payload retrieval**
+## guidance_navigation/ — Guidance & Navigation
 
-(Which section Liam's team is in isn't recorded yet.)
+**`DROIDS_GN/`** plans the mission (takeoff, transit, boustrophedon search over a polygonal area of interest, return, land). It then smooths the path into a trajectory, checks coverage, and estimates power and battery energy.
 
-## UAS requirements (most relevant to Liam's subteam)
-1. Must house all hardware, sensors, comms, and electronics needed for safe mission fulfillment.
-2. Envelope: ≤50 cm L × 50 cm W × 30 cm H, ≥15 min endurance, operable 15–25°C, ≤25 lb (11.3 kg).
-3. Must take off, autonomously navigate to a predetermined area of interest, search it to detect an ArUco marker to within 30 cm radius accuracy, relay marker coordinates to the rover/base station, and return to start.
-4. Test/demo flight envelope: altitude ≤2 m AGL, speed ≤0.5 m/s, must stay within visual line of sight — parameters must be compliant with and approved by CU Flight Ops.
-5. Autonomous flight phases can be semi-autonomous where needed, but every autonomous phase must have a manual-control override.
-6. Must comply with all FAA regulations and CU Flight Ops policies.
+| Run | What it does |
+|---|---|
+| `DROIDS_GN/run_mission.m` | Entry point. Plans and plots the mission. Can also fly the Simulink model, the power sim, and the marker scenario. |
+| `DROIDS_GN/mission_params.m` | All settings. The `cfg.run` flags choose what `run_mission` runs. |
 
-## Rover requirements (for context/coordination)
-1. Must house all hardware/sensors/comms/electronics needed.
-2. Envelope: ≤30 cm L × 30 cm W × 30 cm H (excluding delivery/retrieval mechanism), ≥60 min endurance, operable 15–25°C.
-3. Must receive marker coordinates from the UAS/base station, autonomously navigate from start to the marker, deliver/retrieve payload within a 30 cm radius of the marker, and return to start. Delivery/retrieval itself may be manually controlled.
-4. Must traverse terrain features up to 3 cm height without impeded movement.
-5. Autonomous motion phases can be semi-autonomous where needed, but must have manual override.
+- `gn/` holds the planning code: search pattern, path smoothing, sequencer, coverage checks.
+- `power/` holds the closed-loop motor-force and power-draw sim, plus an ESKF in `power/eskf16/`.
+- [DROIDS_GN/README.md](guidance_navigation/DROIDS_GN/README.md) describes every file.
 
-## Definitions (matter for testing/CONOPS)
-- Area of interest: ~5 m × 5 m test space (indoor or outdoor, with safety approvals)
-- Location of interest: a single coordinate marked by an ArUco marker
-- Payload: 8 cm × 8 cm × 8 cm, ≤1 kg
-- Terrain feature: an object ≥3 cm height
+Requires Simulink, UAV Toolbox, Stateflow and Aerospace Blockset.
 
-## Open items for the GNC/dynamics-and-control subteam
-- Nail down navigation/localization approach to hit the 30 cm marker-detection accuracy requirement (GPS-denied indoor testing is likely, given the 5m×5m area and 2m AGL ceiling — suggests vision-based or motion-capture-assisted localization).
-- Define the autonomous search pattern/coverage algorithm for the area of interest.
-- Design the coordinate hand-off/relay to the rover (direct comms vs. base station relay) and its latency/accuracy budget.
-- Determine the manual-override architecture for each autonomous flight phase (per requirement 5).
-- Confirm CU Flight Ops approval process for the 2 m AGL / 0.5 m/s / VLOS test profile.
-- Requirements are explicitly stated as a starting point — team is expected to question, refine, and trade-study them, coordinating any changes with PI Melvin Rafi.
+---
+
+## dynamics_control/ — Dynamics & Control
+
+### `quadrotor_gnc_2/` — current D&C code (Liam)
+Cascade PID control of body-tilt and thrust-vectoring quadrotor designs. Includes gain design and tuning, robustness checks, disturbance tests, and a 16-state error-state Kalman filter (ESKF).
+
+| Run | What it does |
+|---|---|
+| `run_all_designs.m` | Runs body tilt, thrust-vec (common tilt) and thrust-vec (separate tilt) on the same case. Its SETTINGS block holds the shared vehicle parameters and gains. |
+| `main_quadrotor_sim*.m` | Runs one design on its own. |
+| `design_gains.m`, `tune_gains.m`, `tune_gains_robust.m` | Gain design, and pattern-search tuning (ideal and robust). |
+| `monte_carlo.m` | Robustness check on randomized targets, attitudes and vehicle parameters. |
+| `DR2_wind_response.m`, `DR1 test response/` | Tests for the DR1 and DR2 requirements. |
+| `motorf_robust/main_motorf_robust.m` | Per-motor thrust over the full mission with wind, gusts, sensor noise and motor lag, with the ESKF in the loop. |
+| `state estimation/Extended_Kalman_filter_quadrotor.m` | ESKF for the Pixhawk 6C IMU, barometer and F9P GNSS. The derivation is in `eskf_reference.pdf`. |
+
+`analysis/` and `plotting/` hold helper functions. Output goes to the `figures/` folders.
+Do not rename `state estimation/`: several scripts refer to that folder by name.
+
+### `quadrotor_gnc/` — first version (Liam)
+Early body-tilt vs. thrust-vectoring trade study. It uses placeholder vehicle parameters (small-drone values, not the DROIDS vehicle). Run `main_quadrotor_sim.m` or `main_quadrotor_sim_thrustvec.m`.
+
+### `motor_mixing/` (Sovann)
+- `DesignsForMatrix.m` sets the vehicle parameters.
+- `MotorMixing.m` builds the mixing matrix that maps thrust and moments to the four motor forces.
+
+Both are scripts: they read and write workspace variables.
+
+### `dc_integration/` (Sovann)
+The first version (10/26) of the D&C Simulink integration. **It is superseded by** the version in `integrated_model/Most-Current-Sim-Build/`, which has updated vehicle parameters and the new mission planner. Its init script calls `gn_buildSearch`, which lives in `integrated_model/Most-Current-Sim-Build/`.
+
+---
+
+## integrated_model/ — Integrated Simulink Model
+
+### `Most-Current-Sim-Build/` — current integrated model (Andrei)
+G&N mission planning combined with the D&C vehicle model and velocity-loop controller in `gnc_uav_toolbox_DCIntegration.slx`.
+
+1. Set MATLAB's Current Folder to `integrated_model/Most-Current-Sim-Build/`. The init scripts add paths relative to `pwd`.
+2. Run `gn_main.m`. It initializes with `gnc_init_dcintegration.m`, then simulates, animates and plots the mission.
+
+`gn_main` also writes `results/mission_acceleration_attitude.csv`, which contains time, NED acceleration, and roll/pitch/yaw. **This is the truth input for Liam's ESKF** (`dynamics_control/quadrotor_gnc_2/state estimation/`).
+
+`plan_mission.m`, `search_boustrophedon.m`, `smooth_path.m` and `gn_build_mission.m` here are earlier copies of the G&N functions, which the Simulink build depends on. The current versions are in `guidance_navigation/DROIDS_GN/gn/`.
+
+### `gn_simulink_prototype/` (Andrei)
+An earlier standalone G&N Simulink model: a serpentine search over a random AOI, in ENU coordinates. Run `run_multirotor_mission()` from that folder, or pass a seed: `run_multirotor_mission(42)`. See its [README](integrated_model/gn_simulink_prototype/README.md).
+
+---
+
+## docs/
+- `ASEN 4018-013_014 AY26-27 RFP v2.pdf`: the project RFP.
+- `ASEN 4018-013_014 AY26-27 Lecture 1 Introduction.pdf`
+- [RFP_summary.md](docs/RFP_summary.md): a summary of the RFP requirements relevant to GNC.
+
+## archive/
+Files that aren't part of any run path, moved here instead of being deleted. Each file sits under its original folder path.
+
+| File | What it is |
+|---|---|
+| `*.asv` | MATLAB editor autosaves |
+| `*.slxc` | Simulink cache files, regenerated on every run |
+| `sdhjfds` | A placeholder file |
+| `quadrotor_gnc_2/figures.zip` | An older (11/05) copy of `figures/` |
+| `quadrotor_gnc_2/matlab_workspace.mat` | A saved workspace that no script loads |
+| `quadrotor_gnc_2/state estimation/Model_Predictive_controller_quadrotor.m` | An empty placeholder |
+
+## Shared code
+`guidance_navigation/DROIDS_GN/power/eskf16/` and `dynamics_control/quadrotor_gnc_2/state estimation/eskf16/` contain the same ESKF functions. All 14 files in the G&N copy are identical to the D&C copy, which adds `eskf16_qconj.m` and `eskf16_qlog.m`.
