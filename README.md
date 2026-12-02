@@ -18,16 +18,16 @@ Every script finds its files relative to its own folder, so each part runs from 
 
 ## guidance_navigation/ — Guidance & Navigation
 
-**`DROIDS_GN/`** plans the mission (takeoff, transit, boustrophedon search over a polygonal area of interest, return, land). It then smooths the path into a trajectory, checks coverage, and estimates power and battery energy.
+This part plans the mission (takeoff, transit, boustrophedon search over a polygonal area of interest, return, land). It then smooths the path into a trajectory, checks coverage, and estimates power and battery energy.
 
 | Run | What it does |
 |---|---|
-| `DROIDS_GN/run_mission.m` | Entry point. Plans and plots the mission. Can also fly the Simulink model, the power sim, and the marker scenario. |
-| `DROIDS_GN/mission_params.m` | All settings. The `cfg.run` flags choose what `run_mission` runs. |
+| `run_mission.m` | Entry point. Plans and plots the mission. Can also fly the Simulink model, the power sim, and the marker scenario. |
+| `mission_params.m` | All settings. The `cfg.run` flags choose what `run_mission` runs. |
 
 - `gn/` holds the planning code: search pattern, path smoothing, sequencer, coverage checks.
-- `power/` holds the closed-loop motor-force and power-draw sim, plus an ESKF in `power/eskf16/`.
-- [DROIDS_GN/README.md](guidance_navigation/DROIDS_GN/README.md) describes every file.
+- `power/` holds the closed-loop motor-force and power-draw sim. It uses a copy of D&C's ESKF in `power/eskf16/` (see [Shared code](#shared-code-duplicate-eskf16)).
+- [guidance_navigation/README.md](guidance_navigation/README.md) describes every file.
 
 Requires Simulink, UAV Toolbox, Stateflow and Aerospace Blockset.
 
@@ -75,7 +75,7 @@ G&N mission planning combined with the D&C vehicle model and velocity-loop contr
 
 `gn_main` also writes `results/mission_acceleration_attitude.csv`, which contains time, NED acceleration, and roll/pitch/yaw. **This is the truth input for Liam's ESKF** (`dynamics_control/quadrotor_gnc_2/state estimation/`).
 
-`plan_mission.m`, `search_boustrophedon.m`, `smooth_path.m` and `gn_build_mission.m` here are earlier copies of the G&N functions, which the Simulink build depends on. The current versions are in `guidance_navigation/DROIDS_GN/gn/`.
+`plan_mission.m`, `search_boustrophedon.m`, `smooth_path.m` and `gn_build_mission.m` here are earlier copies of the G&N functions, which the Simulink build depends on. The current versions are in `guidance_navigation/gn/`.
 
 ### `gn_simulink_prototype/` (Andrei)
 An earlier standalone G&N Simulink model: a serpentine search over a random AOI, in ENU coordinates. Run `run_multirotor_mission()` from that folder, or pass a seed: `run_multirotor_mission(42)`. See its [README](integrated_model/gn_simulink_prototype/README.md).
@@ -99,5 +99,16 @@ Files that aren't part of any run path, moved here instead of being deleted. Eac
 | `quadrotor_gnc_2/matlab_workspace.mat` | A saved workspace that no script loads |
 | `quadrotor_gnc_2/state estimation/Model_Predictive_controller_quadrotor.m` | An empty placeholder |
 
-## Shared code
-`guidance_navigation/DROIDS_GN/power/eskf16/` and `dynamics_control/quadrotor_gnc_2/state estimation/eskf16/` contain the same ESKF functions. All 14 files in the G&N copy are identical to the D&C copy, which adds `eskf16_qconj.m` and `eskf16_qlog.m`.
+## Shared code: duplicate `eskf16/`
+The 16-state ESKF exists in two places on purpose:
+
+| Copy | Team | Used by |
+|---|---|---|
+| `dynamics_control/quadrotor_gnc_2/state estimation/eskf16/` | D&C (**source**) | `motorf_robust/main_motorf_robust.m`, `motorf_robust/doc_eskf_snapshots.m` |
+| `guidance_navigation/power/eskf16/` | G&N (copy) | `power/power_sim.m` (the ESKF cases), selected in `mission_params.m` |
+
+The D&C team wrote the filter. G&N keeps its own copy so the power simulation runs without the D&C folder on the path. All 14 files in the G&N copy are byte-identical to the D&C copy. The D&C copy also has two extra quaternion helpers, `eskf16_qconj.m` and `eskf16_qlog.m`, which the G&N power sim doesn't need.
+
+**Don't add both folders to the MATLAB path at once.** The functions have the same names, and MATLAB will use whichever folder comes first on the path. Each part's scripts only add their own copy, so running them as described above is safe.
+
+If the filter changes, edit the D&C copy and re-copy it into `guidance_navigation/power/eskf16/`. The filter's derivation is in `dynamics_control/quadrotor_gnc_2/state estimation/eskf_reference.pdf`.

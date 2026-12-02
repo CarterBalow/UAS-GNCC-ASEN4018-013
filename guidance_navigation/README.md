@@ -1,4 +1,4 @@
-# DROIDS_GN — Guidance & Navigation
+# Guidance & Navigation
 
 This folder has three parts:
 
@@ -83,7 +83,7 @@ The planned mission is flown through a closed-loop quadrotor simulation: velocit
 | `long_flight_power.m` | Square AOI sized for a ~15 min mission, flown for the battery margin. |
 | `plot_motor_forces.m`, `plot_mission_power.m`, `plot_mission_tw.m`, `plot_noise_filter.m` | Figures: motor forces and tracking, power and energy, thrust-to-weight, sensor noise vs. filtered estimate. |
 | `plot_colors.m`, `save_figure.m` | Shared palette; PNG export with a light theme. |
-| `eskf16/` | 16-state ESKF (D&C team): init, predict, GPS and baro updates, sensor specs. |
+| `eskf16/` | 16-state ESKF (D&C team): init, predict, GPS and baro updates, sensor specs. A copy of `dynamics_control/quadrotor_gnc_2/state estimation/eskf16/`, the source; see the top-level README. |
 | `Weight and Power.xlsx` | Weight and power budget. Sheet3 gives hover and 1.5×-hover power and avionics power for each AUW. |
 
 ### Power model

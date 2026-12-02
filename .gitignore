@@ -13,6 +13,6 @@ Thumbs.db
 
 # Generated output
 integrated_model/Most-Current-Sim-Build/results/
-guidance_navigation/DROIDS_GN/power/figures/
-guidance_navigation/DROIDS_GN/gn/figures/
-guidance_navigation/DROIDS_GN/quadrotor_gnc 2/
+guidance_navigation/power/figures/
+guidance_navigation/gn/figures/
+guidance_navigation/quadrotor_gnc 2/
