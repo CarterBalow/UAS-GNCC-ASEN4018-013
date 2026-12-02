@@ -5,9 +5,9 @@ Code for the UAS (quadrotor) half of the DROIDS project, ASEN 4018 Senior Design
 The repo has three parts, one for each piece of the GNC work, plus shared code in `common/`, all output figures in [`figures/`](figures/README.md), and `docs/`. How the simulated design compares with the project requirements is in [Requirements vs. results](#requirements-vs-results).
 
 ```
-guidance_navigation/   G&N: mission planning, search pattern, trajectories, power  (Carter)
-dynamics_control/      D&C: vehicle dynamics, controller, gain design, state estimation  (Liam)
-integrated_model/      Simulink: G&N and D&C combined in one closed-loop model  (Andrei)
+guidance_navigation/   G&N: mission planning, search pattern, trajectories, power
+dynamics_control/      D&C: vehicle dynamics, controller, gain design, state estimation
+integrated_model/      Simulink: G&N and D&C combined in one closed-loop model
 common/                shared by every part: the vehicle definition and the ESKF
 figures/               every figure the scripts produce, in report order (see figures/README.md)
 generate_all_figures.m re-runs every figure script into figures/ (generate_all_figures('quick') skips the slow ones)
@@ -25,7 +25,7 @@ This part plans the mission (takeoff, transit, boustrophedon search over a polyg
 
 | Run | What it does |
 |---|---|
-| `run_mission.m` | Entry point. Plans and plots the mission and saves it as CSV in `figures/1_mission_planning/`: `mission_plan_smoothed_waypoints.csv` (the smoothed path as a waypoint list for the Pixhawk offboard flight computer), `mission_plan_waypoints.csv` (planner corners) and `mission_plan_trajectory.csv` (reference at every 0.02 s step). Can also fly the Simulink model (Andrei's `gncc_uav_toolbox`), the power sim, and the marker scenario. |
+| `run_mission.m` | Entry point. Plans and plots the mission and saves it as CSV in `figures/1_mission_planning/`: `mission_plan_smoothed_waypoints.csv` (the smoothed path as a waypoint list for the Pixhawk offboard flight computer), `mission_plan_waypoints.csv` (planner corners) and `mission_plan_trajectory.csv` (reference at every 0.02 s step). Can also fly the Simulink model (`gncc_uav_toolbox` in `integrated_model/`), the power sim, and the marker scenario. |
 | `mission_params.m` | All settings. The `cfg.run` flags choose what `run_mission` runs. |
 | `mission_stats.m` | Worst cases for the requirements table: coverage, search and mission times over 300 random AOIs; tracking, speed, altitude and energy over 30 closed-loop runs. |
 
@@ -40,7 +40,7 @@ The planner, power sim and statistics run in base MATLAB. The Simulink option ne
 
 ## dynamics_control/ — Dynamics & Control
 
-### `quadrotor_gnc_2/` (Liam)
+### `quadrotor_gnc_2/`
 Cascade PID control of body-tilt and thrust-vectoring quadrotor designs. Includes gain design and tuning, robustness checks, requirement tests, and a 16-state error-state Kalman filter (ESKF).
 
 **`control/ClosedLoopController.m` (body tilt) is the project's flight controller.** Its tuned gains (the `GB` block in `run_all_designs.m`) are used by the D&C robust sim, the G&N power sim and the integrated Simulink model's velocity loop. Retune here, and every part picks up the new gains.
@@ -58,13 +58,13 @@ Cascade PID control of body-tilt and thrust-vectoring quadrotor designs. Include
 `analysis/` and `plotting/` hold helper functions. Figures, metric tables and gain files go to the repo's [`figures/`](figures/README.md) (folders 2, 3, 4 and 6).
 Do not rename `state estimation/`: several scripts refer to that folder by name.
 
-Earlier D&C work (Liam's first trade study, Sovann's motor mixing and first Simulink integration) is in [`historical/`](historical/README.md).
+Earlier D&C work (the first trade study, motor mixing and the first Simulink integration) is in [`historical/`](historical/README.md).
 
 ---
 
 ## integrated_model/ — Integrated Simulink Model
 
-### `Most-Current-Sim-Build/` — current integrated model (Andrei)
+### `Most-Current-Sim-Build/` — current integrated model
 G&N mission planning combined with the D&C vehicle model and velocity-loop controller in `gnc_uav_toolbox_DCIntegration.slx`. The folder also holds `gncc_uav_toolbox.slx`, the G&N-only model that `run_mission` flies.
 
 Run `gn_main.m`. It initializes with `gnc_init_dcintegration.m`, then simulates, animates and plots the mission.
@@ -75,7 +75,7 @@ Run `gn_main.m`. It initializes with `gnc_init_dcintegration.m`, then simulates,
 
 Requires Simulink, UAV Toolbox and Aerospace Blockset (the models' heading-DCM block).
 
-### `gn_simulink_prototype/` (Andrei)
+### `gn_simulink_prototype/`
 An earlier standalone G&N Simulink model: a serpentine search over a random AOI, in ENU coordinates. Run `run_multirotor_mission()` from that folder, or pass a seed: `run_multirotor_mission(42)`. See its [README](integrated_model/gn_simulink_prototype/README.md).
 
 ---
@@ -95,16 +95,16 @@ To change the vehicle, edit only this file. **Current values are G&N's, pending 
 
 ## docs/
 - `ASEN 4018-013_014 AY26-27 RFP v2.pdf`: the project RFP; `ASEN 4018-013_014 AY26-27 Lecture 1 Introduction.pdf`.
-- [`requirements.tex`](docs/requirements.tex): the UAS requirement tables (mission, Level 1, Level 2 by subsystem).
-- [`requirements_results.tex`](docs/requirements_results.tex): requirement vs. predicted worst case and margin, as LaTeX tables for the report (same as [below](#requirements-vs-results)).
+- [`requirements.pdf`](docs/requirements.pdf): the UAS requirement tables (mission, Level 1, Level 2 by subsystem).
+- [`requirements_results.pdf`](docs/requirements_results.pdf): requirement vs. predicted worst case and margin, as tables for the report (same as [below](#requirements-vs-results)).
 - [`RFP_summary.md`](docs/RFP_summary.md): a summary of the RFP requirements relevant to GNC.
-- `state_estimation/`: the ESKF derivation (`eskf_reference.pdf` and its `.tex` source, `eskf_doc_source.zip`) and `Quadrotor_ESKF_Pixhawk_CascadedPID.pdf`.
+- `state_estimation/`: the ESKF derivation (`eskf_reference.pdf`, with its source in `eskf_doc_source.zip`) and `Quadrotor_ESKF_Pixhawk_CascadedPID.pdf`.
 
 ---
 
 ## Requirements vs. results
 
-How the simulated design compares with the requirements in [`docs/requirements.tex`](docs/requirements.tex). The same tables, ready for the report, are in [`docs/requirements_results.tex`](docs/requirements_results.tex).
+How the simulated design compares with the requirements in [`docs/requirements.pdf`](docs/requirements.pdf). The same tables, ready for the report, are in [`docs/requirements_results.pdf`](docs/requirements_results.pdf).
 
 **Conditions:** vehicle from `common/vehicle_params.m` (3.2 kg, **pending airframe confirmation**); D&C's 11/05 gains (**retune pending**); the G&N mission (1.5 m altitude, 0.45 m/s planned, 0.5 m/s speed limit on the command, reference waits for the drone when it falls behind); 3 m/s mean wind plus Dryden gusts; avionics budgeted at the full 27.5 W supply; ESKF in the loop with **RTK GPS** (the design configuration). Worst cases come from `guidance_navigation/mission_stats.m` (300 random AOIs for planning, 30 for the closed-loop sim) and from `generate_all_figures`. **Margin** is the distance to the limit as a fraction of the limit (FOS for ratio requirements); negative means not met.
 
@@ -178,3 +178,9 @@ The reference waits for the drone when it falls behind (`cfg.ctrl.progress`), so
 The navigation rows come from one simulated flight (the reference mission), so their margins depend on the noise draw. With standalone GPS instead of RTK, position (0.24 m), altitude (0.25 m) and tracking requirements are not met; RTK is required.
 
 **Not covered by this code** (hardware, structure or operations; verified elsewhere): UAS-1 to UAS-6, UAS-8, UAS-16, UAS-17; UAS-VSYS-1 to -7, -13, -16 to -25 (structure, mounting, thermal, wiring, removable batteries); UAS-VSYS-9.5, -9.6 (voltages); UAS-GNCC-1.x and -2.x (communications), -7 (image resolution), -11.x (manual override).
+
+---
+
+## AI acknowledgement
+
+Claude Opus 5.5 was used to combine and clean the outputs of the G&N and D&C teams into a single, unified repository. This includes combining repeated code, removing unnecessary files from superseded tests and algorithms, and organizing the file structure such that the code base is easily readable.

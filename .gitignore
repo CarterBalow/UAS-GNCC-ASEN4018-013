@@ -15,3 +15,6 @@ Thumbs.db
 integrated_model/Most-Current-Sim-Build/results/
 figures/5_power_battery/_mission_stats_tmp/
 guidance_navigation/quadrotor_gnc 2/
+
+# LaTeX sources (the compiled PDFs are committed instead)
+*.tex

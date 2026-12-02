@@ -3,7 +3,7 @@
 This folder has three parts:
 
 - **Mission planning.** A boustrophedon (lawnmower) search over an area of interest (AOI), smoothed into five flight stages: takeoff, transit, search, return, and landing.
-- **A Simulink model** that flies the planned mission (Andrei's `gncc_uav_toolbox.slx` in `integrated_model/Most-Current-Sim-Build/`; `run_mission` adds that folder to the path).
+- **A Simulink model** that flies the planned mission (`gncc_uav_toolbox.slx` in `integrated_model/Most-Current-Sim-Build/`; `run_mission` adds that folder to the path).
 - **A power simulation** (`power/`) that flies the mission closed loop and turns the motor forces into battery energy.
 
 All coordinates are local NED (North, East, Down). Units are SI. Variable names carry their units as suffixes (`_m`, `_mps`, `_mps2`, `_rad`, `_s`, `_N`, `_W`, ...).

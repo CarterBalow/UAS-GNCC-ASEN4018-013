@@ -18,9 +18,9 @@ Autonomously and cooperatively explore an area of interest to locate and deliver
 - Section 013: rover **payload delivery**
 - Section 014: rover **payload retrieval**
 
-(Which section Liam's team is in isn't recorded yet.)
+(Which section the team is in isn't recorded yet.)
 
-## UAS requirements (most relevant to Liam's subteam)
+## UAS requirements (most relevant to the GNC subteam)
 1. Must house all hardware, sensors, comms, and electronics needed for safe mission fulfillment.
 2. Envelope: ≤50 cm L × 50 cm W × 30 cm H, ≥15 min endurance, operable 15–25°C, ≤25 lb (11.3 kg).
 3. Must take off, autonomously navigate to a predetermined area of interest, search it to detect an ArUco marker to within 30 cm radius accuracy, relay marker coordinates to the rover/base station, and return to start.
