@@ -2,7 +2,7 @@
 
 Code for the UAS (quadrotor) half of the DROIDS project, ASEN 4018 Senior Design, Section 013. The quadrotor flies to an area of interest, searches it for an ArUco marker, and returns home.
 
-The repo has three parts, one for each piece of the GNC work, plus shared code in `common/`, `docs/` and `archive/`.
+The repo has three parts, one for each piece of the GNC work, plus shared code in `common/` and `docs/`.
 
 ```
 guidance_navigation/   G&N: mission planning, search pattern, trajectories, power  (Carter)
@@ -10,7 +10,6 @@ dynamics_control/      D&C: vehicle dynamics, controllers, motor mixing, state e
 integrated_model/      Simulink: G&N and D&C combined in one closed-loop model  (Andrei)
 common/                shared by every part: the vehicle definition and the ESKF
 docs/                  RFP, lecture slides, RFP summary
-archive/               editor autosaves, Simulink caches, and unused files (kept, not deleted)
 ```
 
 Every script finds its files relative to its own folder, so each part runs from wherever the repo is cloned.
@@ -75,7 +74,7 @@ G&N mission planning combined with the D&C vehicle model and velocity-loop contr
 
 Run `gn_main.m`. It initializes with `gnc_init_dcintegration.m`, then simulates, animates and plots the mission. It works from any Current Folder.
 
-**The mission planner is the G&N code itself.** `gnc_init_dcintegration.m` starts from G&N's `mission_params.m` (AOI, camera, speeds, guidance settings) and calls `gn_build_mission` from `guidance_navigation/gn/`. The vehicle comes from `common/vehicle_params.m`, and the velocity-loop gains from D&C's `run_all_designs.m`. A change to the planner, the mission or the gains shows up here with nothing to copy. (The model's `DCController` block is a Simulink port of D&C's controller. Its attitude loop still uses its own built-in pole-placement gains, which only change by editing the model.) (The build used to carry its own 11/03 copies of the planner; they are in `archive/`.)
+**The mission planner is the G&N code itself.** `gnc_init_dcintegration.m` starts from G&N's `mission_params.m` (AOI, camera, speeds, guidance settings) and calls `gn_build_mission` from `guidance_navigation/gn/`. The vehicle comes from `common/vehicle_params.m`, and the velocity-loop gains from D&C's `run_all_designs.m`. A change to the planner, the mission or the gains shows up here with nothing to copy. (The model's `DCController` block is a Simulink port of D&C's controller. Its attitude loop still uses its own built-in pole-placement gains, which only change by editing the model.)
 
 `gn_main` also writes `results/mission_acceleration_attitude.csv`, which contains time, NED acceleration, and roll/pitch/yaw. **This is the truth input for Liam's ESKF** (`dynamics_control/quadrotor_gnc_2/state estimation/`).
 
@@ -90,22 +89,6 @@ An earlier standalone G&N Simulink model: a serpentine search over a random AOI,
 - `ASEN 4018-013_014 AY26-27 RFP v2.pdf`: the project RFP.
 - `ASEN 4018-013_014 AY26-27 Lecture 1 Introduction.pdf`
 - [RFP_summary.md](docs/RFP_summary.md): a summary of the RFP requirements relevant to GNC.
-
-## archive/
-Files that aren't part of any run path, moved here instead of being deleted. Each file sits under its original folder path.
-
-| File | What it is |
-|---|---|
-| `*.asv` | MATLAB editor autosaves |
-| `*.slxc` | Simulink cache files, regenerated on every run |
-| `sdhjfds` | A placeholder file |
-| `quadrotor_gnc_2/figures.zip` | An older (11/05) copy of `figures/` |
-| `quadrotor_gnc_2/matlab_workspace.mat` | A saved workspace that no script loads |
-| `quadrotor_gnc_2/state estimation/Model_Predictive_controller_quadrotor.m` | An empty placeholder |
-| `guidance_navigation/power/eskf16/` | G&N's old copy of the ESKF, byte-identical to `common/eskf16/` |
-| `guidance_navigation/power/closed_loop_controller.m` | G&N's earlier copy of the body-tilt controller (interim pole-placement gains), replaced by D&C's `ClosedLoopController.m` |
-| `integrated_model/Most-Current-Sim-Build/{gn_build_mission, plan_mission, search_boustrophedon, smooth_path}.m` | 11/03 copies of the G&N planner, replaced by `guidance_navigation/gn/` |
-| `integrated_model/Most-Current-Sim-Build/gn_init.m` | An early init script (placeholder 1.5 kg vehicle) that `gn_main` no longer calls |
 
 ## common/ — shared code
 **`vehicle_params.m`** defines the quadrotor once: mass, inertia, arm length, rotor and motor constants, and aerodynamics. Every part reads it, so all results describe the same vehicle:
