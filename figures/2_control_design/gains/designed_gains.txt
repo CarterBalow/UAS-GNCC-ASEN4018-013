@@ -1,0 +1,12 @@
+bodytilt  horizontal | zeta 0.67 wn 0.856 beta 16.5 | kpos 0.635 kp 1.15 ki 0.0597 | pos: Mp  4.9% ts  2.66 s | vel: Mp  7.0% ts  2.46 s | inner bw 3.72 rad/s, sep 3.2x
+bodytilt  vertical   | zeta 0.75 wn 6.661 beta 32.2 | kpos 4.44 kp 9.99 ki 2.06 | pos: Mp  4.9% ts  0.39 s | vel: Mp  6.4% ts  0.39 s | inner bw 20.03 rad/s, sep 2.0x
+thrustvec horizontal | zeta 0.74 wn 0.907 beta 18.3 | kpos 0.612 kp 1.34 ki 0.0665 | pos: Mp  4.8% ts  2.74 s | vel: Mp  7.0% ts  2.80 s | inner bw 4.04 rad/s, sep 3.0x
+thrustvec vertical   | zeta 0.75 wn 6.661 beta 32.2 | kpos 4.44 kp 9.99 ki 2.06 | pos: Mp  4.9% ts  0.39 s | vel: Mp  6.4% ts  0.39 s | inner bw 20.03 rad/s, sep 2.0x
+% ---- BODYTILT (pole placement 2026-11-05) ----
+GB.kpx_pos = 0.635;  GB.kpu = 1.153;  GB.kiu = 0.05969;
+GB.kpy_pos = 0.635;  GB.kpv = 1.153;  GB.kiv = 0.05969;
+GB.kpz_pos = 4.441;  GB.kpw = 9.992;  GB.kiw = 2.064;
+% ---- THRUSTVEC (pole placement 2026-11-05) ----
+GT.kpx_pos = 0.612;  GT.kpu = 1.343;  GT.kiu = 0.0665;
+GT.kpy_pos = 0.612;  GT.kpv = 1.343;  GT.kiv = 0.0665;
+GT.kpz_pos = 4.441;  GT.kpw = 9.992;  GT.kiw = 2.064;
