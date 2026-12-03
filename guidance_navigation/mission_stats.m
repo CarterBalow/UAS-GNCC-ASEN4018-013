@@ -70,7 +70,7 @@ print_stat('mission time, full search', T_mission_s, 's');
 print_stat('mission time, marker found', T_mission_mk_s(seen), 's');
 fprintf('marker never seen           : %d of %d\n', sum(~seen), n_plan);
 fprintf('AOI coverage                : min %.2f%% (%d of %d at 100%%)\n', min(cov_pct), sum(cov_pct >= 100 - 1e-9), n_plan);
-fprintf('drift before a coverage gap : worst %.3f m (mean %.3f m)\n', min(cov_margin_m), mean(cov_margin_m));
+fprintf('cross-track error tolerated by lane overlap : worst %.3f m (mean %.3f m)\n', min(cov_margin_m), mean(cov_margin_m));
 
 %% Tracking error (closed-loop sim, every case in mission_params)
 if n_pow > 0

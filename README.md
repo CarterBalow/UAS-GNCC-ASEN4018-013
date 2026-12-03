@@ -41,15 +41,15 @@ The planner, power sim and statistics run in base MATLAB. The Simulink option ne
 ## dynamics_control/ — Dynamics & Control
 
 ### `quadrotor_gnc_2/`
-Cascade PID control of body-tilt and thrust-vectoring quadrotor designs. Includes gain design and tuning, robustness checks, requirement tests, and a 16-state error-state Kalman filter (ESKF).
+Cascade PID control of body-tilt and thrust-vectoring quadrotor designs. Includes gain design, robustness checks, requirement tests, and a 16-state error-state Kalman filter (ESKF).
 
-**`control/ClosedLoopController.m` (body tilt) is the project's flight controller.** Its tuned gains (the `GB` block in `run_all_designs.m`) are used by the D&C robust sim, the G&N power sim and the integrated Simulink model's velocity loop. Retune here, and every part picks up the new gains.
+**`control/ClosedLoopController.m` (body tilt) is the project's flight controller.** Its designed gains (the `GB` block in `run_all_designs.m`) are used by the D&C robust sim, the G&N power sim and the integrated Simulink model's velocity loop. Design the gains here, and every part picks up the new values.
 
 | Run | What it does |
 |---|---|
 | `run_all_designs.m` | Runs body tilt, thrust-vec (common tilt) and thrust-vec (separate tilt) on the same case. Its SETTINGS block holds the gains. |
 | `main_quadrotor_sim*.m` | Runs one design on its own. |
-| `design_gains.m`, `tune_gains.m`, `tune_gains_robust.m` | Gain design, and pattern-search tuning (ideal and robust). |
+| `design_gains.m`, `tune_gains.m`, `tune_gains_robust.m` | Gain design: analytic starting gains, then pattern-search optimization (ideal and robust plant). |
 | `monte_carlo.m` | Robustness check on randomized targets, attitudes and vehicle parameters. |
 | `DR2_wind_response.m`, `DR1 test response/` | Requirement tests: wind response, pitch/roll steps, pitch-rate disturbance. |
 | `motorf_robust/main_motorf_robust.m` | The full mission with wind, gusts, sensor noise and motor lag, with the ESKF in the loop. The flight is `motorf_robust/SimulateMission.m`, **the project's one mission simulation**, which the G&N power sim also calls. It flies the G&N planner's mission; wind, noise, ESKF and cases come from `guidance_navigation/mission_params.m`. The reference point **waits for the drone** (`cfg.ctrl.progress`): when the drone falls behind, the reference slows instead of the drone speeding up, so it never has to fly faster than planned to catch up and the speed limit can be set at the planned speed. The cost is a few seconds of schedule slip. The speed limit (`cfg.ctrl.v_cap`) applies to the whole velocity command, not per axis. It also writes its ideal run as `state estimation/mission_acceleration_attitude.csv`, the truth for the standalone ESKF analysis. |
@@ -86,7 +86,7 @@ An earlier standalone G&N Simulink model: a serpentine search over a random AOI,
 | Part | Reads it in |
 |---|---|
 | G&N | `guidance_navigation/mission_params.m` (planner and power sim) |
-| D&C | `quadrotor_gnc_2/run_all_designs.m` (designs, tuning, Monte Carlo, requirement tests), `quadrotor_gnc_2/motorf_robust/main_motorf_robust.m` (motors, aero) |
+| D&C | `quadrotor_gnc_2/run_all_designs.m` (designs, gain design, Monte Carlo, requirement tests), `quadrotor_gnc_2/motorf_robust/main_motorf_robust.m` (motors, aero) |
 | Integrated | `Most-Current-Sim-Build/gnc_init_dcintegration.m` (the `C` parameter vector) |
 
 To change the vehicle, edit only this file. **Current values are G&N's, pending confirmation of mass and inertia from the airframe team.** Controller gains are not in it: they live with the controller.
@@ -105,7 +105,7 @@ To change the vehicle, edit only this file. **Current values are G&N's, pending 
 
 How the simulated design compares with the requirements in [`docs/requirements.pdf`](docs/requirements.pdf). The same tables, ready for the report, are in [`docs/requirements_results.pdf`](docs/requirements_results.pdf).
 
-**Conditions:** vehicle from `common/vehicle_params.m` (3.2 kg, **pending airframe confirmation**); D&C's 11/05 gains (**retune pending**); the G&N mission (1.5 m altitude, 0.45 m/s planned, 0.5 m/s speed limit on the command, reference waits for the drone when it falls behind); 3 m/s mean wind plus Dryden gusts; avionics budgeted at the full 27.5 W supply; ESKF in the loop with **RTK GPS** (the design configuration). Worst cases come from `guidance_navigation/mission_stats.m` (300 random AOIs for planning, 30 for the closed-loop sim) and from `generate_all_figures`. **Margin** is the distance to the limit as a fraction of the limit (FOS for ratio requirements); negative means not met.
+**Conditions:** vehicle from `common/vehicle_params.m` (3.2 kg, **pending airframe confirmation**); D&C's 11/05 gains (**gain redesign pending**); the G&N mission (1.5 m altitude, 0.45 m/s planned, 0.5 m/s speed limit on the command, reference waits for the drone when it falls behind); 3 m/s mean wind plus Dryden gusts; avionics budgeted at the full 27.5 W supply; ESKF in the loop with **RTK GPS** (the design configuration). Worst cases come from `guidance_navigation/mission_stats.m` (300 random AOIs for planning, 30 for the closed-loop sim) and from `generate_all_figures`. **Margin** is the distance to the limit as a fraction of the limit (FOS for ratio requirements); negative means not met.
 
 ### Guidance (worst case over 300 random AOIs)
 
@@ -113,7 +113,7 @@ How the simulated design compares with the requirements in [`docs/requirements.p
 |---|---|---|---|---|
 | AOI coverage | UAS-GNCC-13.1 | 100 % | 100 % (300 of 300) | Met |
 | Marker detection | UAS-GNCC-13.3 | 100 % | 100 % (300 of 300) | Met |
-| Drift before coverage gap | UAS-GNCC-10.1 | 0.10 m (tracking limit) | 0.37 m | FOS 3.7 |
+| Cross-track error tolerated by lane overlap (how far the drone can stray from a lane before adjacent camera footprints stop overlapping) | UAS-GNCC-10.1 | ≥ 0.10 m (tracking limit) | 0.37 m | FOS 3.7 |
 | Path computation time | UAS-GNCC-12.4 | 3 s | 0.04 s | 98.7 % |
 | Path storage | UAS-GNCC-12.5 | Array and CSV | Array and CSV (`gn/write_mission_csv.m` → `figures/1_mission_planning/mission_plan_*.csv`) | Met |
 | Mission time | UAS-VSYS-8 | 900 s | 201.2 s (196.8 s planned + 4.4 s slip) | 77.6 % |
@@ -136,7 +136,7 @@ How the simulated design compares with the requirements in [`docs/requirements.p
 | Peak motor thrust | UAS-VSYS-12 | 22.4 N max | 8.45 N | 62.3 % |
 | Takeoff weight (pending airframe) | UAS-9 | 5.6 kg | 3.2 kg | 42.9 % |
 
-The speed limit holds the *command*; overshoot in the velocity loop (gusts, estimate noise) takes the flown speed past it. That is a gain issue for the retune.
+The speed limit holds the *command*; overshoot in the velocity loop (gusts, estimate noise) takes the flown speed past it. That is addressed by the velocity-loop gain design.
 
 The reference waits for the drone when it falls behind (`cfg.ctrl.progress`), so the drone never has to fly faster than planned to catch up. Over the same 30 runs with identical disturbances (RTK, worst case), switching it on changed:
 
