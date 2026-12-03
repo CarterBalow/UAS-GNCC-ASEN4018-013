@@ -2,6 +2,22 @@
 
 Code for the UAS (quadrotor) half of the DROIDS project, ASEN 4018 Senior Design, Section 013. The quadrotor flies to an area of interest, searches it for an ArUco marker, and returns home.
 
+> [!NOTE]
+> **Requirements not met in simulation.** The final design misses four requirements by 4–6 %. All four are worst cases with the ESKF (RTK GPS) in the loop. The misses are small: the largest excess is 0.028 m/s in speed and 5 mm in position. We do not expect them to affect the mission, so we are not concerned about them.
+>
+> | Requirement | Req. ID | Limit | Predicted worst case |
+> |---|---|---|---|
+> | Speed, each axis | UAS-VSYS-15 | 0.5 m/s | 0.520 m/s |
+> | Speed, magnitude | UAS-15 | 0.5 m/s | 0.528 m/s |
+> | Vertical tracking | UAS-GNCC-10.1 | 0.10 m | 0.105 m |
+> | Altitude estimate error | UAS-GNCC-3 | ±5 cm | 5.2 cm |
+>
+> The yaw step requirements (UAS-GNCC-9.3, 9.6, 9.9, 9.12) were not simulated, so they are unverified.
+>
+> **Why:** the vehicle specifications from the airframe team varied over the course of the project, and the final values are still unconfirmed. The requirements also changed, and some were not detailed enough to design against. The controller gains were designed for an earlier vehicle and requirement set, and there was not time to redesign them before the report deadline.
+>
+> With perfect state knowledge, the same controller meets vertical tracking (0.009 m) and flies right at the speed limit (0.501 m/s). The misses come from state-estimate error combined with overshoot in the velocity loop. A velocity-loop gain redesign, or a lower planned speed, is the expected fix. Full results are in [Requirements vs. results](#requirements-vs-results).
+
 The repo has three parts, one for each piece of the GNC work, plus shared code in `common/`, all output figures in [`figures/`](figures/README.md), and `docs/`. How the simulated design compares with the project requirements is in [Requirements vs. results](#requirements-vs-results).
 
 ```
@@ -105,7 +121,7 @@ To change the vehicle, edit only this file. **Current values are G&N's, pending 
 
 How the simulated design compares with the requirements in [`docs/requirements.pdf`](docs/requirements.pdf). The same tables, ready for the report, are in [`docs/requirements_results.pdf`](docs/requirements_results.pdf).
 
-**Conditions:** vehicle from `common/vehicle_params.m` (3.2 kg, **pending airframe confirmation**); D&C's 11/05 gains (**gain redesign pending**); the G&N mission (1.5 m altitude, 0.45 m/s planned, 0.5 m/s speed limit on the command, reference waits for the drone when it falls behind); 3 m/s mean wind plus Dryden gusts; avionics budgeted at the full 27.5 W supply; ESKF in the loop with **RTK GPS** (the design configuration). Worst cases come from `guidance_navigation/mission_stats.m` (300 random AOIs for planning, 30 for the closed-loop sim) and from `generate_all_figures`. **Margin** is the distance to the limit as a fraction of the limit (FOS for ratio requirements); negative means not met.
+**Conditions:** vehicle from `common/vehicle_params.m` (3.2 kg, **pending airframe confirmation**); D&C's 11/05 gains (**not redesigned for the final vehicle; see the note at the top**); the G&N mission (1.5 m altitude, 0.45 m/s planned, 0.5 m/s speed limit on the command, reference waits for the drone when it falls behind); 3 m/s mean wind plus Dryden gusts; avionics budgeted at the full 27.5 W supply; ESKF in the loop with **RTK GPS** (the design configuration). Worst cases come from `guidance_navigation/mission_stats.m` (300 random AOIs for planning, 30 for the closed-loop sim) and from `generate_all_figures`. **Margin** is the distance to the limit as a fraction of the limit (FOS for ratio requirements); negative means not met.
 
 ### Guidance (worst case over 300 random AOIs)
 
@@ -136,7 +152,7 @@ How the simulated design compares with the requirements in [`docs/requirements.p
 | Peak motor thrust | UAS-VSYS-12 | 22.4 N max | 8.45 N | 62.3 % |
 | Takeoff weight (pending airframe) | UAS-9 | 5.6 kg | 3.2 kg | 42.9 % |
 
-The speed limit holds the *command*; overshoot in the velocity loop (gusts, estimate noise) takes the flown speed past it. That is addressed by the velocity-loop gain design.
+The speed limit holds the *command*; overshoot in the velocity loop (gusts, estimate noise) takes the flown speed past it. A velocity-loop gain redesign would address this; it was not done before the report deadline (see the note at the top).
 
 The reference waits for the drone when it falls behind (`cfg.ctrl.progress`), so the drone never has to fly faster than planned to catch up. Over the same 30 runs with identical disturbances (RTK, worst case), switching it on changed:
 
